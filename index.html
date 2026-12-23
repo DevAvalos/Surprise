@@ -167,6 +167,13 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
 @keyframes beat{50%{transform:scale(1.08)}}
 .music.hide{display:none}
 
+.diego{margin-top:.6rem;display:inline-flex;align-items:center;gap:.45rem;font-family:var(--serif);font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(242,196,90,.75);padding:.55rem 1rem;border-radius:999px;border:1px solid rgba(242,196,90,.25);transition:color .3s,border-color .3s,box-shadow .3s}
+.diego span{display:inline-block;animation:spin 6s linear infinite}
+.diego:hover{color:var(--gold);border-color:var(--gold);box-shadow:0 0 24px rgba(242,196,90,.3)}
+.wish{position:absolute;left:50%;top:2%;transform:translate(-50%,-10px);font-family:var(--script);font-size:clamp(1.6rem,5vw,2.3rem);color:#fff1b8;text-shadow:0 0 20px #f2c45a;opacity:0;pointer-events:none;transition:opacity .5s,transform .8s;white-space:nowrap;z-index:3}
+.wish.on{opacity:1;transform:translate(-50%,-40px)}
+#tree{cursor:pointer}
+.adm .wa{background:#25d366;color:#05230f}
 /* ---------- Panel admin ---------- */
 #admin{position:fixed;inset:0;z-index:80;background:rgba(1,10,6,.9);overflow:auto;padding:1.5rem;display:none}
 #admin.on{display:block}
@@ -226,6 +233,7 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
       <button class="btn btn-g" type="submit" id="openBtn">Abrir 🎁</button>
     </div>
     <div class="msg" id="lockMsg" role="status"></div>
+    <button type="button" class="diego" id="diegoBtn"><span>✦</span> Solo para Diego</button>
   </form>
 </section>
 
@@ -249,7 +257,7 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
     <div class="wrap">
       <div class="title rv"><small>Bajo el árbol</small><h3>Tus <em>regalos</em></h3><p>Toca cada regalo para abrirlo.</p></div>
       <div class="treebox" id="treebox">
-        <svg id="tree" viewBox="0 0 600 700" role="img" aria-label="Árbol de navidad animado"></svg>
+        <svg id="tree" viewBox="0 0 600 700" role="img" aria-label="Árbol de navidad animado"></svg><div class="wish" id="wish">Pide un deseo ✨</div>
         <div class="gifts" id="gifts"></div>
       </div>
       <p class="opened" id="opened"></p>
@@ -297,8 +305,8 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
 <!-- ============ PANEL DE ADMINISTRADOR (link: #admin) ============ -->
 <section id="admin" aria-label="Administrador">
   <div class="adm" id="admLogin">
-    <h2>Panel de administrador</h2>
-    <p>Ingresa tu clave de administrador.</p>
+    <h2>Hola Diego 👋</h2>
+    <p>Este panel es solo tuyo. Con tu clave de administrador puedes cambiar la clave de ella, las fotos de los regalos y la carta.</p>
     <label>Clave de administrador<input id="admKey" type="password" autocomplete="off"></label>
     <div class="acts"><button class="btn btn-g" id="admEnter" type="button">Entrar</button><button class="btn btn-o" type="button" data-admclose>Salir</button></div>
     <div class="bad" id="admMsg"></div>
@@ -326,6 +334,7 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
       <button class="btn btn-o" type="button" data-admclose>Salir</button>
     </div>
     <div id="aOut"></div>
+    <div class="acts hidden" id="aShare"><a class="btn wa" id="aWa" target="_blank" rel="noopener">Enviarle la clave por WhatsApp</a></div>
     <ol>
       <li>Presiona <b>Descargar vault.js</b>.</li>
       <li>En tu repositorio de GitHub entra a <b>Add file → Upload files</b> y sube ese archivo (reemplaza el anterior).</li>
@@ -401,12 +410,18 @@ const FX = (() => {
   size(); addEventListener("resize", size);
   const N = reduce ? 0 : Math.min(130, Math.round(innerWidth / 10));
   for (let i = 0; i < N; i++) snow.push({x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.2 + .6, v: Math.random() * .6 + .3, p: Math.random() * 6.28, a: Math.random() * .5 + .35});
+  const flies = []; for (let i = 0; i < (reduce ? 0 : mobile ? 14 : 26); i++) flies.push({x: Math.random() * W, y: Math.random() * H, a: Math.random() * 6.28, s: Math.random() * .4 + .15, p: Math.random() * 6.28});
+  const shoots = []; let nextShoot = performance.now() + 3000;
   const spark = (x, y, color, n = 40, speed = 6, grav = .12, life = 70, size = 2.6) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = Math.random() * speed + speed * .25; parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: grav, l: life * (.6 + Math.random() * .6), L: life, c: Array.isArray(color) ? color[i % color.length] : color, s: size * (.5 + Math.random())}); } };
   const firework = (x, y) => rockets.push({x: x ?? W * (.2 + Math.random() * .6), y: H + 10, ty: y ?? H * (.15 + Math.random() * .3), vy: -(H / 55) - 4, c: [["#3dff9a", "#f2c45a"], ["#ff4d6d", "#fff1c1"], ["#9dffcc", "#ff4d6d"], ["#f2c45a", "#ffffff"]][Math.random() * 4 | 0]});
   const loop = () => { requestAnimationFrame(loop); if (document.hidden) return; ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fff";
     for (const f of snow) { f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .35; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
     ctx.globalCompositeOperation = "lighter";
+    for (const f of flies) { f.a += (Math.random() - .5) * .15; f.x += Math.cos(f.a) * f.s; f.y += Math.sin(f.a) * f.s - .05; f.p += .04; if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20; if (f.y < -20) f.y = H + 20; if (f.y > H + 20) f.y = -20;
+      const al = .35 + Math.sin(f.p) * .3; ctx.globalAlpha = Math.max(0, al) * .35; ctx.fillStyle = "#3dff9a"; ctx.beginPath(); ctx.arc(f.x, f.y, 7, 0, 6.283); ctx.fill(); ctx.globalAlpha = Math.max(0, al); ctx.fillStyle = "#c8ffe2"; ctx.beginPath(); ctx.arc(f.x, f.y, 1.8, 0, 6.283); ctx.fill(); }
+    const nw = performance.now(); if (!reduce && nw > nextShoot) { nextShoot = nw + 4000 + Math.random() * 6000; shoots.push({x: Math.random() * W * .8 + W * .2, y: Math.random() * H * .35, l: 0}); }
+    for (let i = shoots.length - 1; i >= 0; i--) { const s = shoots[i]; s.l += 1; s.x -= 11; s.y += 4.5; const g = ctx.createLinearGradient(s.x, s.y, s.x + 120, s.y - 49); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.globalAlpha = 1 - s.l / 45; ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + 120, s.y - 49); ctx.stroke(); if (s.l > 45) shoots.splice(i, 1); }
     for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.y += r.vy; r.vy *= .985; ctx.globalAlpha = 1; ctx.fillStyle = r.c[1]; ctx.fillRect(r.x - 1.2, r.y, 2.4, 9); if (r.y <= r.ty || r.vy > -1.5) { spark(r.x, r.y, r.c, mobile ? 55 : 90, 5.5, .07, 85, 2.4); rockets.splice(i, 1); } }
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vx *= .97; p.vy = p.vy * .97 + p.g; p.x += p.vx; p.y += p.vy; if (--p.l <= 0) { parts.splice(i, 1); continue; } ctx.globalAlpha = Math.min(1, p.l / p.L * 1.5); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill(); }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; };
@@ -501,6 +516,11 @@ function buildTree() {
   el("polygon", {points: sp, fill: "url(#o2)", stroke: "#fff1b8", "stroke-width": 1.5}, st);
 }
 
+$("#tree").addEventListener("pointerdown", e => {
+  const r = $("#tree").getBoundingClientRect(), y = (e.clientY - r.top) / r.height;
+  if (y < .2) { FX.spark(e.clientX, e.clientY, ["#f2c45a", "#fff1b8", "#ffffff"], 80, 7, .04, 90, 2.6); Smoke.burst(); const w = $("#wish"); w.classList.add("on"); clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove("on"), 2200); }
+  else FX.spark(e.clientX, e.clientY, ["#3dff9a", "#f2c45a", "#ff4d6d"], 24, 4, .1, 45, 2.2);
+});
 /* ===================== REGALOS ===================== */
 const GCOL = [["#d8283c", "#f2c45a"], ["#0f7a43", "#f6efe2"], ["#f2c45a", "#d8283c"], ["#1a2b6d", "#f2c45a"], ["#f6efe2", "#d8283c"], ["#7a1e3c", "#3dff9a"]];
 const giftSVG = (k, h) => { const [b, r] = GCOL[k % GCOL.length], H = h; return `<svg viewBox="0 0 120 ${H + 40}" aria-hidden="true">
@@ -614,6 +634,7 @@ if (typeof VAULT === "undefined") $("#lockMsg").textContent = "No se encontró e
 
 /* ===================== PANEL DE ADMINISTRADOR ===================== */
 const ADM = {raw: null, pass: "", data: null};
+$("#diegoBtn").onclick = () => { location.hash = "admin"; };
 const showAdmin = () => { $("#admin").classList.toggle("on", location.hash === "#admin"); if (location.hash === "#admin") setTimeout(() => $("#admKey").focus(), 50); };
 addEventListener("hashchange", showAdmin); showAdmin();
 $$("[data-admclose]").forEach(b => b.onclick = () => { history.replaceState(null, "", location.pathname + location.search); showAdmin(); });
@@ -644,6 +665,7 @@ $("#aSave").onclick = async () => {
   const vault = {v: 1, data, guest: await wrap(raw, guest), admin: await wrap(raw, admin)};
   const blob = new Blob(["window.VAULT=" + JSON.stringify(vault) + ";\n"], {type: "text/javascript"});
   const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: "vault.js"}); document.body.append(a); a.click(); a.remove();
+  $("#aShare").classList.remove("hidden"); $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa de navidad 🎄\nentra aqui: ${location.origin + location.pathname}\ntu clave secreta es: ${guest.trim()}`);
   out.innerHTML = `<p class="ok">Listo. Se descargó vault.js (${(blob.size / 1024).toFixed(0)} KB). Súbelo a GitHub siguiendo los pasos de abajo.</p>`;
 };
 </script>
