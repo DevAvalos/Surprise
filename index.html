@@ -173,28 +173,72 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
 .wish{position:absolute;left:50%;top:2%;transform:translate(-50%,-10px);font-family:var(--script);font-size:clamp(1.6rem,5vw,2.3rem);color:#fff1b8;text-shadow:0 0 20px #f2c45a;opacity:0;pointer-events:none;transition:opacity .5s,transform .8s;white-space:nowrap;z-index:3}
 .wish.on{opacity:1;transform:translate(-50%,-40px)}
 #tree{cursor:pointer}
-.adm .wa{background:#25d366;color:#05230f}
 /* ---------- Panel admin ---------- */
-#admin{position:fixed;inset:0;z-index:80;background:rgba(1,10,6,.9);overflow:auto;padding:1.5rem;display:none}
+#admin{position:fixed;inset:0;z-index:80;background:#03110b;overflow-y:auto;overscroll-behavior:contain;display:none;-webkit-overflow-scrolling:touch}
 #admin.on{display:block}
-.adm{width:min(760px,100%);margin:0 auto;background:#07231a;border:1px solid rgba(61,255,154,.25);border-radius:20px;padding:clamp(1.2rem,4vw,2rem);display:grid;gap:1.1rem}
-.adm h2{font-family:var(--serif);font-size:1.4rem}
-.adm p,.adm li{color:var(--muted);font-size:.9rem}
-.adm ol{padding-left:1.2rem;display:grid;gap:.3rem}
-.adm label{display:grid;gap:.35rem;font-size:.82rem;font-weight:700;color:var(--muted)}
-.adm input,.adm textarea{font:16px var(--sans);color:var(--cream);background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:.75rem .9rem;outline:0;width:100%}
-.adm input:focus,.adm textarea:focus{border-color:var(--glow)}
-.adm textarea{min-height:200px;resize:vertical;line-height:1.5}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
-.gedit{display:grid;grid-template-columns:90px minmax(0,1fr);gap:.8rem;align-items:start;padding:.9rem;border-radius:14px;background:rgba(0,0,0,.2)}
-.gedit .th{width:90px;height:90px;border-radius:10px;overflow:hidden;background:#0b3d24;display:grid;place-items:center;font-size:.7rem;color:var(--muted);text-align:center}
-.gedit .th img{width:100%;height:100%;object-fit:cover}
-.gedit .f{display:grid;gap:.5rem}
-.gedit .row{display:flex;gap:.5rem;flex-wrap:wrap}
-.gedit .row .btn{min-height:38px;padding:.45rem .9rem;font-size:.8rem}
-.adm .acts{display:flex;gap:.6rem;flex-wrap:wrap}
-.adm .ok{color:#8dffc4;font-size:.9rem}
-.adm .bad{color:#ffb3bc;font-size:.9rem}
+body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,body.adm-open .music{visibility:hidden}
+.abar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem clamp(1rem,4vw,2rem);background:#03110b;border-bottom:1px solid rgba(61,255,154,.15)}
+.abar b{font-family:var(--serif);letter-spacing:.08em;font-size:1rem}
+.abar b span{color:var(--gold)}
+.abtn{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;min-height:42px;padding:.55rem 1.1rem;border-radius:999px;font-weight:700;font-size:.85rem;border:1px solid rgba(255,255,255,.2);transition:background .15s}
+.abtn:hover{background:rgba(255,255,255,.08)}
+.abtn.g{background:#1fd17a;color:#02170c;border-color:transparent}
+.abtn.g:hover{background:#3dff9a}
+.abtn.wa{background:#25d366;color:#05230f!important;border-color:transparent;display:inline-flex;align-items:center;gap:.4rem}
+.abody{width:min(980px,100%);margin:0 auto;padding:1.4rem clamp(1rem,4vw,2rem) 8rem;display:grid;gap:1rem}
+.acard{background:#071d14;border:1px solid rgba(61,255,154,.14);border-radius:18px;padding:clamp(1rem,3vw,1.5rem);display:grid;gap:.9rem}
+.acard h3{font-family:var(--serif);font-size:1.05rem;letter-spacing:.06em;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.acard h3 .n{width:28px;height:28px;border-radius:50%;background:rgba(242,196,90,.15);color:var(--gold);display:grid;place-items:center;font-size:.8rem}
+.acard p,.acard li{color:var(--muted);font-size:.88rem}
+.acard ol{padding-left:1.2rem;display:grid;gap:.35rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font:700 .72rem var(--sans);letter-spacing:.04em;padding:.3rem .7rem;border-radius:999px;background:rgba(255,77,109,.15);color:#ffb3bc}
+.chip.ok{background:rgba(61,255,154,.15);color:#8dffc4}
+.af{display:grid;gap:.35rem;font-size:.78rem;font-weight:700;color:var(--muted)}
+.af input,.af textarea{font:16px var(--sans);color:var(--cream);background:#03140d;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:.75rem .9rem;outline:0;width:100%;transition:border-color .15s}
+.af input:focus,.af textarea:focus{border-color:var(--glow)}
+.af textarea{min-height:240px;resize:vertical;line-height:1.55}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.keybox{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.8rem 1rem;border-radius:12px;background:#03140d;border:1px dashed rgba(242,196,90,.35)}
+.keybox code{font:700 1.05rem ui-monospace,monospace;color:var(--gold);letter-spacing:.05em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.8rem}
+.tile{background:#03140d;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;display:grid}
+.tile .pic{position:relative;aspect-ratio:1;background:#0b3d24;display:grid;place-items:center;cursor:pointer;color:var(--muted);font-size:.8rem;text-align:center;overflow:hidden}
+.tile .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .pic .ov{position:absolute;inset:auto 0 0;padding:.45rem;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-weight:700;font-size:.75rem;opacity:0;transition:opacity .15s}
+.tile .pic:hover .ov{opacity:1}
+.tile .pic.drag{outline:2px dashed var(--glow);outline-offset:-6px}
+.tile .num{position:absolute;left:.5rem;top:.5rem;z-index:1;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.6);color:var(--gold);display:grid;place-items:center;font:700 .75rem var(--sans)}
+.tile .del{position:absolute;right:.5rem;top:.5rem;z-index:1;width:28px;height:28px;border-radius:50%;background:rgba(216,40,60,.9);color:#fff;font-size:1rem;display:grid;place-items:center}
+.tile .tx{display:grid;gap:.4rem;padding:.6rem}
+.tile .tx input{font:15px var(--sans);color:var(--cream);background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:.5rem .6rem;outline:0;width:100%}
+.tile .tx input:focus{border-color:var(--glow)}
+.tile .tx input.t{font-weight:700}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:82;display:none;justify-content:center;padding:.8rem 1rem max(.8rem,env(safe-area-inset-bottom));background:linear-gradient(transparent,#03110b 35%)}
+#admin.on .dock.on{display:flex}
+.dock .in{width:min(980px,100%);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:#0a2a1c;border:1px solid rgba(61,255,154,.3);border-radius:18px;padding:.7rem .8rem .7rem 1.1rem;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.dock .st{font-size:.85rem;color:var(--muted)}
+.dock .st b{color:var(--cream)}
+.pub{min-height:52px;padding:.8rem 1.6rem;border-radius:14px;font-weight:800;font-size:1rem;background:linear-gradient(135deg,#2be38a,#0e8a4c);color:#02170c;box-shadow:0 10px 30px rgba(43,227,138,.3);display:inline-flex;align-items:center;gap:.5rem}
+.pub:disabled{opacity:.6;cursor:wait}
+.prog{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(1,10,6,.85);padding:1rem}
+.prog.on{display:grid}
+.prog .box{width:min(400px,100%);background:#071d14;border:1px solid rgba(61,255,154,.3);border-radius:20px;padding:1.6rem;display:grid;gap:1rem}
+.prog h4{font-family:var(--serif);font-size:1.15rem;text-align:center}
+.steps{list-style:none;display:grid;gap:.7rem}
+.steps li{display:flex;align-items:center;gap:.7rem;color:var(--muted);font-size:.92rem}
+.steps li i{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.2);flex:none;display:grid;place-items:center;font-style:normal;font-size:.75rem}
+.steps li.run{color:var(--cream)}
+.steps li.run i{border-color:var(--glow);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.ok{color:var(--cream)}
+.steps li.ok i{background:var(--glow);border-color:var(--glow);color:#02170c}
+.steps li.ok i::after{content:"✓";font-weight:900}
+.steps li.err i{background:var(--red);border-color:var(--red)}
+.prog .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--glow);transition:width .4s}
+.prog .msg2{font-size:.85rem;color:var(--muted);text-align:center}
+.alog{width:min(420px,100%);margin:12vh auto 0;padding:0 1rem}
+@media (max-width:700px){.g2{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dock .in{justify-content:center;text-align:center}.pub{flex:1;justify-content:center}.dock .st{display:none}.dock .row{width:100%;flex-wrap:nowrap}.dock .in{padding:.6rem}}
 .hidden{display:none!important}
 @media (max-width:700px){.counts{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.keyrow{flex-direction:column}.keyrow .btn{width:100%}.gedit{grid-template-columns:70px minmax(0,1fr)}.gedit .th{width:70px;height:70px}.top{height:150px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
@@ -294,6 +338,7 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
   </section>
   <footer id="foot"></footer>
 </main>
+<button class="abtn g hidden" id="backAdm" type="button" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(1rem,env(safe-area-inset-bottom));z-index:56;box-shadow:0 10px 30px rgba(0,0,0,.5)">← Volver al panel</button>
 <button class="music hide" id="music" type="button" aria-label="Música navideña">🎵</button>
 
 <!-- ============ VENTANA DEL REGALO ============ -->
@@ -302,48 +347,70 @@ footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;colo
     <div class="ph" id="mPh"></div><h4 id="mTitle"></h4><p id="mText"></p></div>
 </div>
 
-<!-- ============ PANEL DE ADMINISTRADOR (link: #admin) ============ -->
-<section id="admin" aria-label="Administrador">
-  <div class="adm" id="admLogin">
-    <h2>Hola Diego 👋</h2>
-    <p>Este panel es solo tuyo. Con tu clave de administrador puedes cambiar la clave de ella, las fotos de los regalos y la carta.</p>
-    <label>Clave de administrador<input id="admKey" type="password" autocomplete="off"></label>
-    <div class="acts"><button class="btn btn-g" id="admEnter" type="button">Entrar</button><button class="btn btn-o" type="button" data-admclose>Salir</button></div>
-    <div class="bad" id="admMsg"></div>
+<!-- ============ PANEL DE DIEGO ============ -->
+<section id="admin" aria-label="Panel de Diego">
+  <div class="abar"><b>✦ Panel de <span>Diego</span></b><button class="abtn" type="button" data-admclose>Salir</button></div>
+  <div class="alog" id="admLogin"><div class="acard">
+    <h3>Hola Diego 👋</h3>
+    <p>Este panel es solo tuyo. Entra con tu clave de administrador.</p>
+    <label class="af">Clave de administrador<input id="admKey" type="password" autocomplete="off"></label>
+    <button class="abtn g" id="admEnter" type="button" style="min-height:50px">Entrar</button>
+    <p id="admMsg" style="color:#ffb3bc"></p>
+  </div></div>
+  <div class="abody hidden" id="admPanel">
+    <div class="acard" id="cGh">
+      <h3><span class="n">1</span>Conexión con GitHub <span class="chip" id="ghChip">No conectado</span></h3>
+      <div id="ghSetup">
+        <p>Solo se hace una vez. Así el botón <b>Guardar y publicar</b> sube todo solito.</p>
+        <ol>
+          <li>Presiona <b>Crear llave en GitHub</b> (ya viene casi todo llenado).</li>
+          <li>En <b>Repository access</b> elige <b>Only select repositories</b> y marca <b>Surprise</b>.</li>
+          <li>Baja y presiona <b>Generate token</b>. Copia el código que empieza con <code>github_pat_</code>.</li>
+          <li>Pégalo aquí y presiona <b>Conectar</b>.</li>
+        </ol>
+        <div class="row"><a class="abtn" id="ghNew" target="_blank" rel="noopener">Crear llave en GitHub ↗</a></div>
+        <div class="row"><input id="ghTok" type="password" placeholder="github_pat_..." autocomplete="off" style="flex:1;min-width:200px;font:16px var(--sans);color:var(--cream);background:#03140d;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:.75rem .9rem;outline:0"><button class="abtn g" id="ghConnect" type="button">Conectar</button></div>
+        <p id="ghMsg"></p>
+      </div>
+      <div id="ghDone" class="hidden"><p>Listo, tu página está conectada. La llave se guarda cifrada con tu clave de administrador.</p><div class="row"><button class="abtn" id="ghChange" type="button">Cambiar llave</button></div></div>
+    </div>
+    <div class="acard">
+      <h3><span class="n">2</span>Clave para ella</h3>
+      <div class="keybox" id="curKeyBox"><span style="color:var(--muted);font-size:.85rem">Clave actual:</span><code id="curKey">sin definir</code></div>
+      <div class="g2">
+        <label class="af">Nueva clave para ella (opcional)<input id="aGuest" autocomplete="off" placeholder="Mínimo 6 caracteres"></label>
+        <label class="af">Nueva clave tuya de admin (opcional)<input id="aAdmin" type="password" autocomplete="off" placeholder="Vacío = mantener la actual"></label>
+      </div>
+      <div class="row"><a class="abtn wa" id="aWa" target="_blank" rel="noopener">💬 Enviarle la clave por WhatsApp</a></div>
+    </div>
+    <div class="acard">
+      <h3><span class="n">3</span>Regalos</h3>
+      <p>Toca una foto para cambiarla (o arrastra una imagen encima).</p>
+      <div class="tiles" id="aGifts"></div>
+    </div>
+    <div class="acard">
+      <h3><span class="n">4</span>Textos</h3>
+      <div class="g2">
+        <label class="af">Su nombre (como la llamas)<input id="aPara"></label>
+        <label class="af">Tu nombre<input id="aDe"></label>
+        <label class="af">Juntos desde<input id="aDesde" type="date"></label>
+        <label class="af">Frase final<input id="aFinal"></label>
+      </div>
+      <label class="af">Frase debajo del título<input id="aSub"></label>
+      <label class="af">Carta<textarea id="aLetter"></textarea></label>
+    </div>
   </div>
-  <div class="adm hidden" id="admPanel">
-    <h2>Editar la sorpresa</h2>
-    <div class="grid2">
-      <label>Nueva clave para ella<input id="aGuest" autocomplete="off" placeholder="Mínimo 6 caracteres"></label>
-      <label>Nueva clave de administrador (opcional)<input id="aAdmin" type="password" autocomplete="off" placeholder="Déjalo vacío para mantenerla"></label>
-    </div>
-    <div class="grid2">
-      <label>Su nombre (como la llamas)<input id="aPara"></label>
-      <label>Tu nombre<input id="aDe"></label>
-    </div>
-    <div class="grid2">
-      <label>Juntos desde<input id="aDesde" type="date"></label>
-      <label>Frase final<input id="aFinal"></label>
-    </div>
-    <label>Frase debajo del título<input id="aSub"></label>
-    <label>Carta<textarea id="aLetter"></textarea></label>
-    <div><h2 style="font-size:1.1rem;margin-bottom:.6rem">Regalos</h2><div id="aGifts" style="display:grid;gap:.7rem"></div></div>
-    <div class="acts">
-      <button class="btn btn-o" id="aPreview" type="button">Ver cambios aquí</button>
-      <button class="btn btn-g" id="aSave" type="button">Descargar vault.js</button>
-      <button class="btn btn-o" type="button" data-admclose>Salir</button>
-    </div>
-    <div id="aOut"></div>
-    <div class="acts hidden" id="aShare"><a class="btn wa" id="aWa" target="_blank" rel="noopener">Enviarle la clave por WhatsApp</a></div>
-    <ol>
-      <li>Presiona <b>Descargar vault.js</b>.</li>
-      <li>En tu repositorio de GitHub entra a <b>Add file → Upload files</b> y sube ese archivo (reemplaza el anterior).</li>
-      <li>Haz <b>Commit</b>. En 1 o 2 minutos la página ya pide la nueva clave.</li>
-    </ol>
-  </div>
+  <div class="dock" id="dock"><div class="in"><span class="st" id="dockSt">Tus cambios se guardan cuando presionas el botón.</span>
+    <div class="row"><button class="abtn" id="aPreview" type="button">👀 Vista previa</button><button class="pub" id="aSave" type="button">💾 Guardar y publicar</button></div></div></div>
 </section>
+<div class="prog" id="prog"><div class="box">
+  <h4 id="progT">Publicando tu sorpresa</h4>
+  <ul class="steps"><li data-s="0"><i></i>Cifrando fotos y textos</li><li data-s="1"><i></i>Subiendo a GitHub</li><li data-s="2"><i></i>Actualizando la página</li></ul>
+  <div class="bar"><i id="progBar"></i></div><p class="msg2" id="progMsg"></p>
+  <button class="abtn g hidden" id="progOk" type="button">Listo</button>
+</div></div>
 
-<script src="vault.js"></script>
+<script>document.write('<script src="vault.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -397,7 +464,7 @@ gl_FragColor=vec4(c,1.);}`;
   const size = () => { cv.width = Math.max(2, innerWidth * scale | 0); cv.height = Math.max(2, innerHeight * scale | 0); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(ur, cv.width, cv.height); };
   size(); addEventListener("resize", size);
   addEventListener("pointermove", e => { tx = e.clientX / innerWidth - .5; ty = .5 - e.clientY / innerHeight; }, {passive: true});
-  const frame = now => { requestAnimationFrame(frame); if (document.hidden || now - last < 32) return; last = now; mx += (tx - mx) * .05; my += (ty - my) * .05; boost *= .95;
+  const frame = now => { requestAnimationFrame(frame); if (document.hidden || window.PAUSED || now - last < 32) return; last = now; mx += (tx - mx) * .05; my += (ty - my) * .05; boost *= .95;
     gl.uniform1f(ut, reduce ? 20 : (now - t0) / 1000); gl.uniform2f(um, mx, my); gl.uniform1f(ub, boost); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   requestAnimationFrame(frame);
   return {burst() { boost = 1; }};
@@ -414,7 +481,7 @@ const FX = (() => {
   const shoots = []; let nextShoot = performance.now() + 3000;
   const spark = (x, y, color, n = 40, speed = 6, grav = .12, life = 70, size = 2.6) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = Math.random() * speed + speed * .25; parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: grav, l: life * (.6 + Math.random() * .6), L: life, c: Array.isArray(color) ? color[i % color.length] : color, s: size * (.5 + Math.random())}); } };
   const firework = (x, y) => rockets.push({x: x ?? W * (.2 + Math.random() * .6), y: H + 10, ty: y ?? H * (.15 + Math.random() * .3), vy: -(H / 55) - 4, c: [["#3dff9a", "#f2c45a"], ["#ff4d6d", "#fff1c1"], ["#9dffcc", "#ff4d6d"], ["#f2c45a", "#ffffff"]][Math.random() * 4 | 0]});
-  const loop = () => { requestAnimationFrame(loop); if (document.hidden) return; ctx.clearRect(0, 0, W, H);
+  const loop = () => { requestAnimationFrame(loop); if (document.hidden || window.PAUSED) return; ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fff";
     for (const f of snow) { f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .35; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
     ctx.globalCompositeOperation = "lighter";
@@ -632,42 +699,89 @@ $("#lockForm").addEventListener("submit", async e => {
 (async () => { const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined") { try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); } catch (e) {} } })();
 if (typeof VAULT === "undefined") $("#lockMsg").textContent = "No se encontró el archivo vault.js.";
 
-/* ===================== PANEL DE ADMINISTRADOR ===================== */
-const ADM = {raw: null, pass: "", data: null};
+/* ===================== PANEL DE DIEGO ===================== */
+const GH = (() => { const h = location.hostname; if (h.endsWith(".github.io")) return {owner: h.split(".")[0], repo: location.pathname.split("/")[1] || h}; return {owner: "DevAvalos", repo: "Surprise"}; })();
+const API = `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/vault.js`;
+const ghHead = tok => ({Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"});
+$("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent("Surprise " + new Date().toISOString().slice(0, 10))}&description=${encodeURIComponent("Boton Guardar y publicar de la sorpresa")}&target_name=${GH.owner}&expires_in=366&contents=write`;
+const ADM = {raw: null, pass: "", data: null, priv: {token: "", guest: ""}, dirty: false};
+async function sealPriv(pass, obj) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await kek(pass, salt), te.encode(JSON.stringify(obj))); return {salt: toB64(salt), iv: toB64(iv), ct: toB64(new Uint8Array(ct))}; }
+async function openPriv(pass, p) { const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(p.iv)}, await kek(pass, fromB64(p.salt)), fromB64(p.ct)); return JSON.parse(td.decode(pt)); }
+const showAdmin = () => { const on = location.hash === "#admin"; $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
 $("#diegoBtn").onclick = () => { location.hash = "admin"; };
-const showAdmin = () => { $("#admin").classList.toggle("on", location.hash === "#admin"); if (location.hash === "#admin") setTimeout(() => $("#admKey").focus(), 50); };
 addEventListener("hashchange", showAdmin); showAdmin();
-$$("[data-admclose]").forEach(b => b.onclick = () => { history.replaceState(null, "", location.pathname + location.search); showAdmin(); });
+$$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); });
+const confirmLeave = () => { const d = $("#dockSt"); d.innerHTML = "<b>Tienes cambios sin publicar.</b> Presiona Salir otra vez para salir sin guardar."; if (ADM._warned) return true; ADM._warned = true; return false; };
 $("#admEnter").onclick = async () => {
-  const p = $("#admKey").value; $("#admMsg").textContent = "Verificando..."; const res = await tryUnlock(p, ["admin"]);
-  if (!res) { $("#admMsg").textContent = "Clave de administrador incorrecta."; return; }
-  Object.assign(ADM, {raw: res.raw, pass: p, data: structuredClone(res.data)}); $("#admMsg").textContent = ""; $("#admLogin").classList.add("hidden"); $("#admPanel").classList.remove("hidden"); fillAdmin();
+  const p = $("#admKey").value; if (!p) return; $("#admMsg").textContent = "Verificando..."; $("#admEnter").disabled = true;
+  const res = await tryUnlock(p, ["admin"]); $("#admEnter").disabled = false;
+  if (!res) { $("#admMsg").textContent = "Clave incorrecta."; return; }
+  Object.assign(ADM, {raw: res.raw, pass: p, data: structuredClone(res.data)});
+  if (VAULT.priv) { try { ADM.priv = await openPriv(p, VAULT.priv); } catch (e) {} }
+  $("#admMsg").textContent = ""; $("#admLogin").classList.add("hidden"); $("#admPanel").classList.remove("hidden"); $("#dock").classList.add("on"); fillAdmin();
 };
 $("#admKey").addEventListener("keydown", e => { if (e.key === "Enter") $("#admEnter").click(); });
+function ghState() { const ok = !!ADM.priv.token; $("#ghChip").textContent = ok ? "Conectado ✓" : "No conectado"; $("#ghChip").classList.toggle("ok", ok); $("#ghSetup").classList.toggle("hidden", ok); $("#ghDone").classList.toggle("hidden", !ok); }
+function keyState() { const g = $("#aGuest").value.trim() || ADM.priv.guest; $("#curKey").textContent = ADM.priv.guest || "sin definir (escribe una abajo)";
+  $("#aWa").style.display = g ? "" : "none"; $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa de navidad 🎄\nentra aqui: ${location.origin + location.pathname}\ntu clave secreta es: ${g}`); }
 function fillAdmin() {
   const d = ADM.data; $("#aPara").value = d.para; $("#aDe").value = d.de; $("#aDesde").value = d.desde; $("#aFinal").value = d.final; $("#aSub").value = d.sub; $("#aLetter").value = d.letter;
-  $("#aGifts").innerHTML = d.gifts.map((g, k) => `<div class="gedit" data-k="${k}"><div class="th">${g.img ? `<img src="${g.img}" alt="">` : "Sin foto"}</div><div class="f">
-    <input data-f="title" value="${esc(g.title)}" placeholder="Título del regalo ${k + 1}"><input data-f="text" value="${esc(g.text)}" placeholder="Mensaje">
-    <div class="row"><label class="btn btn-o" style="cursor:pointer">📷 Elegir foto<input type="file" accept="image/*" data-f="img" hidden></label>${g.img ? `<button class="btn btn-o" data-del type="button">Quitar foto</button>` : ""}</div></div></div>`).join("");
+  renderTiles(); ghState(); keyState();
 }
-const readForm = () => { const d = ADM.data; Object.assign(d, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || d.desde, final: $("#aFinal").value.trim(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
-  $$("#aGifts .gedit").forEach(r => { const g = d.gifts[+r.dataset.k]; g.title = r.querySelector('[data-f="title"]').value; g.text = r.querySelector('[data-f="text"]').value; }); return d; };
-const shrink = file => new Promise((ok, no) => { const img = new Image(); img.onload = () => { const M = 1100, s = Math.min(1, M / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = img.width * s | 0; c.height = img.height * s | 0; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL("image/jpeg", .82)); }; img.onerror = no; img.src = URL.createObjectURL(file); });
-$("#aGifts").addEventListener("change", async e => { const inp = e.target.closest('[data-f="img"]'); if (!inp || !inp.files[0]) return; readForm(); const k = +inp.closest(".gedit").dataset.k; try { ADM.data.gifts[k].img = await shrink(inp.files[0]); } catch (er) { alert("No se pudo leer esa imagen."); } fillAdmin(); });
-$("#aGifts").addEventListener("click", e => { if (!e.target.closest("[data-del]")) return; readForm(); ADM.data.gifts[+e.target.closest(".gedit").dataset.k].img = null; fillAdmin(); });
-$("#aPreview").onclick = () => { render(structuredClone(readForm())); $("#aOut").innerHTML = `<p class="ok">Cambios aplicados solo en esta pantalla. Para que ella los vea, descarga y sube vault.js.</p>`; };
+function renderTiles() {
+  $("#aGifts").innerHTML = ADM.data.gifts.map((g, k) => `<div class="tile" data-k="${k}">
+    <label class="pic"><span class="num">${k + 1}</span>${g.img ? `<img src="${g.img}" alt=""><span class="ov">Cambiar foto</span>` : "📷<br>Elegir foto"}<input type="file" accept="image/*" hidden></label>
+    ${g.img ? `<button class="del" type="button" aria-label="Quitar foto" style="position:relative;justify-self:end;margin:-2.2rem .5rem 0 0">×</button>` : ""}
+    <div class="tx"><input class="t" data-f="title" value="${esc(g.title)}" placeholder="Título"><input data-f="text" value="${esc(g.text)}" placeholder="Mensaje"></div></div>`).join("");
+}
+const mark = () => { ADM.dirty = true; ADM._warned = false; $("#dockSt").innerHTML = "<b>Tienes cambios sin publicar.</b>"; };
+$("#aGifts").addEventListener("input", e => { const inp = e.target.closest("[data-f]"); if (!inp) return; ADM.data.gifts[+inp.closest(".tile").dataset.k][inp.dataset.f] = inp.value; mark(); });
+["aPara", "aDe", "aDesde", "aFinal", "aSub", "aLetter"].forEach(id => $("#" + id).addEventListener("input", mark));
+$("#aGuest").addEventListener("input", () => { keyState(); mark(); }); $("#aAdmin").addEventListener("input", mark);
+const shrink = file => new Promise((ok, no) => { const img = new Image(); img.onload = () => { const M = 1200, s = Math.min(1, M / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL("image/jpeg", .82)); }; img.onerror = no; img.src = URL.createObjectURL(file); });
+async function setPhoto(k, file) { if (!file || !file.type.startsWith("image/")) return; const pic = $(`#aGifts .tile[data-k="${k}"] .pic`); pic.insertAdjacentHTML("beforeend", '<span class="ov" style="opacity:1">Cargando...</span>'); try { ADM.data.gifts[k].img = await shrink(file); mark(); } catch (e) { $("#dockSt").innerHTML = "<b>No se pudo leer esa imagen.</b>"; } renderTiles(); }
+$("#aGifts").addEventListener("change", e => { const inp = e.target; if (inp.type === "file") setPhoto(+inp.closest(".tile").dataset.k, inp.files[0]); });
+$("#aGifts").addEventListener("click", e => { if (!e.target.closest(".del")) return; ADM.data.gifts[+e.target.closest(".tile").dataset.k].img = null; mark(); renderTiles(); });
+$("#aGifts").addEventListener("dragover", e => { const p = e.target.closest(".pic"); if (p) { e.preventDefault(); p.classList.add("drag"); } });
+$("#aGifts").addEventListener("dragleave", e => { const p = e.target.closest(".pic"); if (p) p.classList.remove("drag"); });
+$("#aGifts").addEventListener("drop", e => { const p = e.target.closest(".pic"); if (!p) return; e.preventDefault(); setPhoto(+p.closest(".tile").dataset.k, e.dataTransfer.files[0]); });
+const readForm = () => Object.assign(ADM.data, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || ADM.data.desde, final: $("#aFinal").value.trim(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
+$("#aPreview").onclick = () => { render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); if (!started) { $("#lock").classList.add("out"); start(); } $("#arbol").scrollIntoView(); $("#backAdm").classList.remove("hidden"); };
+$("#backAdm").onclick = () => { $("#backAdm").classList.add("hidden"); location.hash = "admin"; };
+async function ghCheck(tok) { const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, {headers: ghHead(tok), cache: "no-store"}); if (!r.ok) return "La llave no funciona (código " + r.status + "). Revisa que marcaste el repositorio " + GH.repo + "."; const j = await r.json(); if (!j.permissions || !j.permissions.push) return "La llave no tiene permiso de escritura. En Contents elige Read and write."; return ""; }
+$("#ghConnect").onclick = async () => { const tok = $("#ghTok").value.trim(), m = $("#ghMsg"); if (!tok) return; m.style.color = "var(--muted)"; m.textContent = "Probando la llave...";
+  try { const err = await ghCheck(tok); if (err) { m.style.color = "#ffb3bc"; m.textContent = err; return; } } catch (e) { m.style.color = "#ffb3bc"; m.textContent = "No se pudo conectar con GitHub."; return; }
+  ADM.priv.token = tok; $("#ghTok").value = ""; m.textContent = ""; ghState(); mark(); $("#dockSt").innerHTML = "<b>Conectado.</b> Presiona Guardar y publicar para dejarlo guardado."; };
+$("#ghChange").onclick = () => { ADM.priv.token = ""; ghState(); };
+const step = (i, cls) => { $$(".steps li").forEach(li => { const s = +li.dataset.s; li.className = s < i ? "ok" : s === i ? cls || "run" : ""; }); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
 $("#aSave").onclick = async () => {
-  const guest = $("#aGuest").value, admin = $("#aAdmin").value || ADM.pass, out = $("#aOut");
-  if (norm(guest).length < 6) { out.innerHTML = `<p class="bad">Escribe una clave para ella de al menos 6 caracteres.</p>`; return; }
-  if (norm(admin) === norm(guest)) { out.innerHTML = `<p class="bad">La clave de ella debe ser distinta a la tuya.</p>`; return; }
-  out.innerHTML = `<p>Cifrando...</p>`;
-  const raw = crypto.getRandomValues(new Uint8Array(32)), data = await sealData(raw, readForm());
-  const vault = {v: 1, data, guest: await wrap(raw, guest), admin: await wrap(raw, admin)};
-  const blob = new Blob(["window.VAULT=" + JSON.stringify(vault) + ";\n"], {type: "text/javascript"});
-  const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: "vault.js"}); document.body.append(a); a.click(); a.remove();
-  $("#aShare").classList.remove("hidden"); $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa de navidad 🎄\nentra aqui: ${location.origin + location.pathname}\ntu clave secreta es: ${guest.trim()}`);
-  out.innerHTML = `<p class="ok">Listo. Se descargó vault.js (${(blob.size / 1024).toFixed(0)} KB). Súbelo a GitHub siguiendo los pasos de abajo.</p>`;
+  const guestNew = $("#aGuest").value.trim(), adminNew = $("#aAdmin").value.trim(), guest = guestNew || ADM.priv.guest, admin = adminNew || ADM.pass, st = $("#dockSt");
+  if (norm(guest).length < 6) { st.innerHTML = "<b>Escribe una clave para ella de al menos 6 caracteres.</b>"; $("#aGuest").focus(); return; }
+  if (adminNew && norm(adminNew).length < 6) { st.innerHTML = "<b>Tu clave de admin debe tener al menos 6 caracteres.</b>"; return; }
+  if (norm(admin) === norm(guest)) { st.innerHTML = "<b>La clave de ella debe ser distinta a la tuya.</b>"; return; }
+  if (!ADM.priv.token) { st.innerHTML = "<b>Primero conecta GitHub (paso 1).</b>"; $("#cGh").scrollIntoView({behavior: "smooth"}); return; }
+  const pr = $("#prog"), bar = $("#progBar"), msg = $("#progMsg"), okB = $("#progOk"); pr.classList.add("on"); okB.classList.add("hidden"); $("#progT").textContent = "Publicando tu sorpresa"; msg.textContent = ""; bar.style.width = "8%"; step(0); $("#aSave").disabled = true;
+  try {
+    const data = await sealData(ADM.raw, readForm());
+    const priv = {token: ADM.priv.token, guest};
+    const vault = {v: 1, data, guest: guestNew ? await wrap(ADM.raw, guestNew) : VAULT.guest, admin: adminNew ? await wrap(ADM.raw, adminNew) : VAULT.admin, priv: await sealPriv(admin, priv)};
+    const text = "window.VAULT=" + JSON.stringify(vault) + ";\n"; bar.style.width = "25%"; step(1);
+    const h = ghHead(ADM.priv.token); let sha;
+    const g = await fetch(API + "?ref=main&t=" + Date.now(), {headers: h, cache: "no-store"}); if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub respondió " + g.status + " al leer.");
+    const put = await fetch(API, {method: "PUT", headers: h, body: JSON.stringify({message: "Actualizar sorpresa " + new Date().toLocaleString("es-PE"), content: btoa(text), branch: "main", ...(sha ? {sha} : {})})});
+    if (!put.ok) throw new Error(put.status === 401 || put.status === 403 ? "La llave de GitHub venció o no tiene permiso. Cámbiala en el paso 1." : "GitHub respondió " + put.status + " al subir.");
+    window.VAULT = vault; Object.assign(ADM.priv, priv); if (adminNew) ADM.pass = adminNew; $("#aGuest").value = ""; $("#aAdmin").value = ""; ADM.dirty = false; keyState();
+    bar.style.width = "50%"; step(2); msg.textContent = "GitHub está actualizando la página, suele tardar 1 minuto.";
+    const base = location.pathname.replace(/[^/]*$/, ""); let live = false;
+    for (let i = 0; i < 48 && !live; i++) { await wait(5000); bar.style.width = Math.min(95, 50 + i * 2) + "%"; try { const r = await fetch(base + "vault.js?t=" + Date.now(), {cache: "no-store"}); live = (await r.text()).includes(data.iv); } catch (e) {} }
+    step(3); bar.style.width = "100%"; $("#progT").textContent = live ? "¡Listo! Ya está en línea 🎄" : "Subido ✓";
+    msg.textContent = live ? "Ella ya puede entrar con la clave: " + guest : "Ya se subió a GitHub. La página terminará de actualizarse en unos minutos.";
+    st.innerHTML = "<b>Todo publicado.</b>";
+  } catch (e) { step(+($$(".steps li.run")[0]?.dataset.s ?? 0), "err"); $("#progT").textContent = "No se pudo publicar"; msg.textContent = e.message || "Error de conexión."; }
+  okB.classList.remove("hidden"); $("#aSave").disabled = false;
 };
+$("#progOk").onclick = () => $("#prog").classList.remove("on");
 </script>
 </body>
 </html>
