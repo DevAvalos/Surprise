@@ -10,6 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Great+Vibes&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
 :root{--bg:#03110b;--g1:#0b3d24;--g2:#13a35c;--glow:#3dff9a;--gold:#f2c45a;--gold2:#b8862f;--red:#d8283c;--cream:#f6efe2;--muted:#a9c7b5;--serif:"Cinzel",Georgia,serif;--script:"Great Vibes",cursive;--sans:"Manrope",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
@@ -18,8 +20,8 @@ body{background:var(--bg);color:var(--cream);font:16px/1.65 var(--sans);overflow
 body.locked{overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{display:block}
-#smoke{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:radial-gradient(80% 70% at 50% 40%,#0c3a23,#03110b)}
-#fx{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+#smoke{position:fixed;inset:0;width:100%;height:100%;z-index:0;transform:translateZ(0);will-change:transform;background:radial-gradient(80% 70% at 50% 40%,#0c3a23,#03110b)}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;transform:translateZ(0);will-change:transform}
 .wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto;position:relative}
 
 /* ---------- Login ---------- */
@@ -111,8 +113,41 @@ svg{display:block}
 .opened{text-align:center;color:var(--muted);margin-top:1.4rem;font-size:.9rem}
 .opened b{color:var(--gold)}
 
+
+/* ---------- Árbol 3D y recuerdos ---------- */
+.treebox.is3d{width:min(680px,100%)}
+#tree3d{display:block;width:100%;aspect-ratio:1/1.08;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.treebox.is3d #tree,.treebox.is3d .gifts{display:none}
+.hint3d{display:none;text-align:center;font-size:.8rem;color:var(--muted);margin-top:.3rem}
+.treebox.is3d~.hint3d,.memwrap:has(.is3d)~.hint3d{display:block}
+.memwrap{position:relative;display:grid;grid-template-columns:1fr;justify-items:center}
+.mem{display:none}
+.memstrip{display:flex;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:1.2rem .3rem 1rem;margin-top:.6rem;scrollbar-width:none}
+.memstrip::-webkit-scrollbar{display:none}
+.memstrip .pol{flex:0 0 42%;scroll-snap-align:center;animation:none;transform:rotate(var(--r))}
+.pol{position:relative;display:block;width:100%;background:#fbf7ee;color:#1d1a15;padding:8px 8px 12px;border-radius:4px;box-shadow:0 18px 34px rgba(0,0,0,.45);transform-origin:50% -26px;animation:pend 5s ease-in-out infinite alternate;animation-delay:var(--d);will-change:transform;text-align:center;cursor:pointer;transition:box-shadow .3s}
+.pol:hover{box-shadow:0 24px 44px rgba(0,0,0,.55),0 0 30px rgba(242,196,90,.25)}
+@keyframes pend{from{transform:rotate(calc(var(--r) - 3deg))}to{transform:rotate(calc(var(--r) + 3deg))}}
+.pol .pic{display:block;aspect-ratio:1;overflow:hidden;border-radius:2px;background:#0b3d24}
+.pol .pic img,.pol .pic svg{width:100%;height:100%;object-fit:cover;display:block;transition:filter .8s}
+.pol .cap{display:block;font-family:var(--script);font-size:1.25rem;line-height:1.1;margin-top:.35rem;color:#0e5a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pol .pin{position:absolute;left:50%;top:-9px;width:14px;height:20px;margin-left:-7px;border-radius:3px;background:linear-gradient(#c89536,#7a5414);box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.pol .pin::before{content:"";position:absolute;left:50%;bottom:100%;width:1px;height:70px;background:linear-gradient(transparent,rgba(242,196,90,.5))}
+.pol .lock{position:absolute;inset:8px 8px auto;aspect-ratio:1;display:grid;place-items:center;align-content:center;font-size:.8rem;font-weight:700;color:#fff;background:rgba(3,17,11,.55);border-radius:2px;transition:opacity .6s;line-height:1.4}
+.pol.locked .pic img,.pol.locked .pic svg{filter:blur(9px) saturate(.6) brightness(.7)}
+.pol:not(.locked) .lock{opacity:0}
+.pol:not(.locked){animation-name:pend,unlock;animation-duration:5s,.9s;animation-iteration-count:infinite,1}
+@keyframes unlock{0%{transform:rotateY(90deg) scale(.8)}100%{transform:rotate(var(--r))}}
+@media (min-width:1100px){
+  .memwrap{grid-template-columns:minmax(0,1fr) minmax(0,680px) minmax(0,1fr);align-items:start;gap:1.5rem;width:min(1400px,100vw - 2rem);margin-left:50%;transform:translateX(-50%)}
+  .memwrap>.treebox{grid-column:2;grid-row:1}
+  .mem{display:grid;gap:3.2rem;padding-top:5rem;overflow:hidden;grid-row:1;grid-column:1;justify-items:center;padding-bottom:2rem}
+  .mem.r{grid-column:3;padding-top:9rem}
+  .mem .pol{width:min(190px,100%)}
+  .memstrip{display:none}
+}
 /* ---------- Ventana del regalo ---------- */
-.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:1.2rem;background:rgba(1,10,6,.72);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:1.2rem;background:rgba(1,10,6,.86);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
 .modal.on{opacity:1;visibility:visible}
 .polaroid{width:min(380px,100%);background:#fbf7ee;color:#1d1a15;padding:14px 14px 20px;border-radius:6px;box-shadow:0 40px 80px rgba(0,0,0,.6);transform:scale(.6) rotate(-8deg) translateY(60px);transition:transform .7s cubic-bezier(.3,1.5,.5,1);text-align:center;position:relative}
 .modal.on .polaroid{transform:rotate(-2deg)}
@@ -300,11 +335,15 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
   <section class="sec" id="arbol">
     <div class="wrap">
       <div class="title rv"><small>Bajo el árbol</small><h3>Tus <em>regalos</em></h3><p>Toca cada regalo para abrirlo.</p></div>
+      <div class="memwrap"><div class="mem" id="memL"></div><div class="mem r" id="memR"></div>
       <div class="treebox" id="treebox">
         <svg id="tree" viewBox="0 0 600 700" role="img" aria-label="Árbol de navidad animado"></svg><div class="wish" id="wish">Pide un deseo ✨</div>
         <div class="gifts" id="gifts"></div>
       </div>
+      </div>
       <p class="opened" id="opened"></p>
+      <p class="hint3d">Arrastra para girar el árbol · toca un regalo o la estrella</p>
+      <div class="memstrip" id="memStrip"></div>
     </div>
   </section>
 
@@ -415,7 +454,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const mobile = matchMedia("(max-width: 700px)").matches;
+const mobile = matchMedia("(max-width: 700px)").matches, fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
 
 /* ===================== CIFRADO (AES-GCM + PBKDF2) ===================== */
 const ITER = 210000, te = new TextEncoder(), td = new TextDecoder();
@@ -444,7 +483,7 @@ const Smoke = (() => {
   const fs = `precision mediump float;uniform vec2 r;uniform float t;uniform vec2 m;uniform float b;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;mat2 R=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){v+=a*n(p);p=R*p*2.03;a*=.5;}return v;}
+float fbm(vec2 p){float v=0.,a=.5;mat2 R=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){v+=a*n(p);p=R*p*2.03;a*=.5;}return v;}
 void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=(gl_FragCoord.xy-.5*r)/r.y*2.4;float T=t*.05;
 p+=m*.25;
 vec2 q=vec2(fbm(p+vec2(0.,T)),fbm(p+vec2(5.2,1.3)-T*.7));
@@ -460,7 +499,7 @@ gl_FragColor=vec4(c,1.);}`;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = k => gl.getUniformLocation(pr, k), ur = U("r"), ut = U("t"), um = U("m"), ub = U("b");
-  const scale = mobile ? .38 : .5; let mx = 0, my = 0, tx = 0, ty = 0, boost = 0, last = 0, t0 = performance.now();
+  const scale = Math.min(mobile ? .45 : .5, (mobile ? 340 : 620) / Math.max(innerWidth, 1)); let mx = 0, my = 0, tx = 0, ty = 0, boost = 0, last = 0, t0 = performance.now();
   const size = () => { cv.width = Math.max(2, innerWidth * scale | 0); cv.height = Math.max(2, innerHeight * scale | 0); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(ur, cv.width, cv.height); };
   size(); addEventListener("resize", size);
   addEventListener("pointermove", e => { tx = e.clientX / innerWidth - .5; ty = .5 - e.clientY / innerHeight; }, {passive: true});
@@ -473,9 +512,9 @@ gl_FragColor=vec4(c,1.);}`;
 /* ===================== PARTÍCULAS: NIEVE, CHISPAS Y FUEGOS ===================== */
 const FX = (() => {
   const cv = $("#fx"), ctx = cv.getContext("2d"); let W, H, dpr; const snow = [], parts = [], rockets = [];
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const size = () => { dpr = 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   size(); addEventListener("resize", size);
-  const N = reduce ? 0 : Math.min(130, Math.round(innerWidth / 10));
+  const N = reduce ? 0 : Math.min(mobile ? 60 : 110, Math.round(innerWidth / 14));
   for (let i = 0; i < N; i++) snow.push({x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.2 + .6, v: Math.random() * .6 + .3, p: Math.random() * 6.28, a: Math.random() * .5 + .35});
   const flies = []; for (let i = 0; i < (reduce ? 0 : mobile ? 14 : 26); i++) flies.push({x: Math.random() * W, y: Math.random() * H, a: Math.random() * 6.28, s: Math.random() * .4 + .15, p: Math.random() * 6.28});
   const shoots = []; let nextShoot = performance.now() + 3000;
@@ -604,19 +643,162 @@ function renderGifts() {
   updOpened();
 }
 const updOpened = () => { $("#opened").innerHTML = `Abiertos <b>${openedSet.size}</b> de <b>${DATA.gifts.length}</b>` + (openedSet.size === DATA.gifts.length ? " · ¡Los abriste todos! 💚" : ""); };
-$("#gifts").addEventListener("click", e => {
-  const b = e.target.closest(".gift"); if (!b) return; const k = +b.dataset.k, g = DATA.gifts[k], r = b.getBoundingClientRect();
-  b.classList.add("open"); b.classList.remove("wig");
-  FX.spark(r.left + r.width / 2, r.top + r.height * .3, ["#f2c45a", "#3dff9a", "#ff4d6d", "#fff"], 60, 7, .18, 60, 3); Smoke.burst();
+function giftOpened(k, x, y) {
+  const g = DATA.gifts[k]; FX.spark(x, y, ["#f2c45a", "#3dff9a", "#ff4d6d", "#fff"], 60, 7, .18, 60, 3); Smoke.burst();
   setTimeout(() => {
     $("#mPh").innerHTML = g.img ? `<img src="${g.img}" alt="">` : placeholder(k);
     $("#mTitle").textContent = g.title || "Para ti"; $("#mText").textContent = g.text || "";
     $("#modal").classList.add("on"); $("#mClose").focus({preventScroll: true});
-    openedSet.add(k); b.classList.add("done"); updOpened();
-    if (openedSet.size === DATA.gifts.length) setTimeout(() => { for (let i = 0; i < 4; i++) setTimeout(() => FX.firework(), i * 350); }, 600);
-  }, 450);
+    const first = !openedSet.has(k); openedSet.add(k); updOpened(); unlockMem(k);
+    if (first && openedSet.size === DATA.gifts.length) setTimeout(() => { for (let i = 0; i < 4; i++) setTimeout(() => FX.firework(), i * 350); }, 600);
+  }, 550);
+}
+$("#gifts").addEventListener("click", e => {
+  const b = e.target.closest(".gift"); if (!b) return; const r = b.getBoundingClientRect();
+  b.classList.add("open", "done"); b.classList.remove("wig"); giftOpened(+b.dataset.k, r.left + r.width / 2, r.top + r.height * .3);
 });
-const closeModal = () => { $("#modal").classList.remove("on"); $$(".gift.open").forEach(b => b.classList.remove("open")); };
+/* ===================== RECUERDOS (polaroids a los costados) ===================== */
+function renderMem() {
+  const pol = (g, k) => `<button class="pol locked" data-k="${k}" style="--r:${[-6, 5, -3, 7, -5, 4][k % 6]}deg;--d:${-k * .9}s" aria-label="Recuerdo ${k + 1}"><span class="pin"></span><span class="pic">${g.img ? `<img src="${g.img}" alt="" loading="lazy">` : placeholder(k)}</span><span class="cap">${esc(g.title)}</span><span class="lock">🔒<br>Abre el regalo ${k + 1}</span></button>`;
+  const L = [], Rr = []; DATA.gifts.forEach((g, k) => (k % 2 ? Rr : L).push(pol(g, k)));
+  $("#memL").innerHTML = L.join(""); $("#memR").innerHTML = Rr.join(""); $("#memStrip").innerHTML = DATA.gifts.map(pol).join("");
+}
+const unlockMem = k => $$(`.pol[data-k="${k}"]`).forEach(p => p.classList.remove("locked"));
+document.addEventListener("click", e => { const p = e.target.closest(".pol"); if (!p || p.classList.contains("locked")) return; const r = p.getBoundingClientRect(); giftOpened(+p.dataset.k, r.left + r.width / 2, r.top + r.height / 2); });
+/* ===================== ÁRBOL 3D (Three.js) ===================== */
+let T3 = null;
+async function initTree3D() {
+  const T = await import("three");
+  const {RoomEnvironment} = await import("three/addons/environments/RoomEnvironment.js");
+  const box = $("#treebox"), cv = document.createElement("canvas");
+  cv.id = "tree3d"; cv.setAttribute("aria-label", "Árbol de navidad 3D. Arrastra para girarlo y toca un regalo para abrirlo."); box.prepend(cv);
+  const R = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance"});
+  if (!R.getContext()) throw new Error("sin webgl");
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .9; R.outputColorSpace = T.SRGBColorSpace;
+  const scene = new T.Scene(), pm = new T.PMREMGenerator(R);
+  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+  const cam = new T.PerspectiveCamera(32, 1, .1, 100);
+  scene.add(new T.HemisphereLight(0xbfdcff, 0x06180e, .55));
+  const key = new T.DirectionalLight(0xffe6c8, 1.5); key.position.set(4, 9, 7); scene.add(key);
+  const rim = new T.DirectionalLight(0x5dffb0, 1.1); rim.position.set(-6, 4, -5); scene.add(rim);
+  const warm = new T.PointLight(0xffb060, 9, 10, 2); warm.position.set(0, 2.6, 2.2); scene.add(warm);
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const tree = new T.Group(); scene.add(tree);
+  const BASE = 1.0, H = 5.3, NT = 7, tiers = [];
+  const treeMat = new T.MeshStandardMaterial({color: 0x0c4024, roughness: .9, flatShading: true, side: T.DoubleSide});
+  for (let i = 0; i < NT; i++) {
+    const f = i / NT, rad = 2.3 * (1 - f) + .22, h = 1.55 - i * .07, y = BASE + i * (H - 1.2) / NT;
+    const g = new T.ConeGeometry(rad, h, 60, 5, true), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) { const x = p.getX(k), yy = p.getY(k), z = p.getZ(k), a = Math.atan2(z, x), q = (yy + h / 2) / h, j = 1 + (1 - q) * (.11 * Math.sin(a * 9 + i * 1.7) + .05 * Math.sin(a * 23 + i)); p.setX(k, x * j); p.setZ(k, z * j); if (q < .02) p.setY(k, yy - .16 * (.5 + .5 * Math.sin(a * 9 + i * 1.7))); }
+    g.computeVertexNormals(); const m = new T.Mesh(g, treeMat); m.position.y = y + h / 2; tree.add(m); tiers.push({rad, h, y});
+  }
+  const surfR = Y => { let r = 0; for (const t of tiers) if (Y >= t.y && Y <= t.y + t.h) r = Math.max(r, t.rad * (1 - (Y - t.y) / t.h)); return r; };
+  const TOP = BASE + H - .35;
+  const up = new T.Vector3(0, 1, 0), dummy = new T.Object3D(), col = new T.Color();
+  // agujas para dar textura de ramas reales
+  const NN = mobile ? 1100 : 1900, needles = new T.InstancedMesh(new T.ConeGeometry(.05, .46, 4), new T.MeshStandardMaterial({roughness: .9, flatShading: true}), NN);
+  for (let i = 0; i < NN; i++) { const Y = BASE + .15 + Math.pow(rnd(), .8) * (H - .7), a = rnd() * 6.283, r = surfR(Y) * (.78 + rnd() * .3);
+    dummy.position.set(Math.cos(a) * r, Y, Math.sin(a) * r); dummy.quaternion.setFromUnitVectors(up, new T.Vector3(Math.cos(a), -.5 + rnd() * .3, Math.sin(a)).normalize()); dummy.scale.setScalar(.7 + rnd() * .6); dummy.updateMatrix(); needles.setMatrixAt(i, dummy.matrix);
+    needles.setColorAt(i, col.set(0x082e18).lerp(new T.Color(0x2f8f52), rnd() * rnd() + .05)); }
+  tree.add(needles);
+  // nieve sobre las ramas
+  const NS = mobile ? 40 : 70, snowI = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshStandardMaterial({color: 0xf4f8ff, roughness: 1}), NS);
+  for (let i = 0; i < NS; i++) { const t = tiers[rnd() * NT | 0], Y = t.y + t.h * (.05 + rnd() * .35), a = rnd() * 6.283, r = surfR(Y) * .97; dummy.position.set(Math.cos(a) * r, Y + .04, Math.sin(a) * r); dummy.quaternion.identity(); dummy.scale.set(.05 + rnd() * .03, .018, .05 + rnd() * .03); dummy.updateMatrix(); snowI.setMatrixAt(i, dummy.matrix); }
+  tree.add(snowI);
+  // esferas brillantes
+  const PAL = [0xc8102e, 0xe8b04a, 0x18c46a, 0xdfe6ee, 0x8a1538, 0xf2c45a], NO = mobile ? 48 : 72;
+  const orns = new T.InstancedMesh(new T.SphereGeometry(1, 24, 16), new T.MeshStandardMaterial({metalness: .85, roughness: .16}), NO);
+  for (let i = 0; i < NO; i++) { const Y = BASE + .35 + rnd() * (H - 1.3), a = rnd() * 6.283, r = surfR(Y) * .93 + .04, sc = .09 + rnd() * .06; dummy.position.set(Math.cos(a) * r, Y, Math.sin(a) * r); dummy.quaternion.identity(); dummy.scale.setScalar(sc); dummy.updateMatrix(); orns.setMatrixAt(i, dummy.matrix); orns.setColorAt(i, col.set(PAL[i % PAL.length])); }
+  tree.add(orns);
+  // luces que titilan (un solo dibujo para todas)
+  const LP = [], LC = [], LPh = [], LCOL = [[1, .85, .55], [1, .35, .45], [.4, 1, .65], [.55, .8, 1], [1, .95, .8]];
+  const NL = mobile ? 200 : 300, spiral = [];
+  for (let k = 0; k < NL; k++) { const f = k / NL, Y = BASE + .2 + f * (H - .75), a = f * 7.5 * 6.283, r = surfR(Y) + .05; const p = [Math.cos(a) * r, Y, Math.sin(a) * r]; LP.push(...p); spiral.push(new T.Vector3(...p)); const c = LCOL[k % 5]; LC.push(...c); LPh.push(rnd() * 6.283); }
+  for (let k = 0; k < 90; k++) { const Y = BASE + .3 + rnd() * (H - 1), a = rnd() * 6.283, r = surfR(Y) + .03; LP.push(Math.cos(a) * r, Y, Math.sin(a) * r); LC.push(...LCOL[k % 5]); LPh.push(rnd() * 6.283); }
+  const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(LP, 3)); lg.setAttribute("color", new T.Float32BufferAttribute(LC, 3)); lg.setAttribute("phase", new T.Float32BufferAttribute(LPh, 1));
+  const lMat = new T.ShaderMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: {uTime: {value: 0}, uPR: {value: R.getPixelRatio()}, uFade: {value: 0}},
+    vertexShader: `attribute vec3 color;attribute float phase;uniform float uTime,uPR,uFade;varying vec3 vC;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;vA=(.45+.55*pow(.5+.5*sin(uTime*2.2+phase),2.))*uFade;vC=color;gl_PointSize=0.8*(300./-mv.z)*uPR;}`,
+    fragmentShader: `varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.0,d);float c=smoothstep(.14,.0,d);gl_FragColor=vec4(vC*.9+c,a*vA);}`});
+  tree.add(new T.Points(lg, lMat));
+  tree.add(new T.Line(new T.BufferGeometry().setFromPoints(spiral), new T.LineBasicMaterial({color: 0x2c4a33})));
+  // estrella dorada
+  const sh = new T.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? .17 : .42; k ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const sg = new T.ExtrudeGeometry(sh, {depth: .1, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelSegments: 2}); sg.center();
+  const star = new T.Mesh(sg, new T.MeshStandardMaterial({color: 0xffd36b, metalness: .9, roughness: .22, emissive: 0xffa21a, emissiveIntensity: 1.1}));
+  const STAR_Y = TOP + .55; star.position.y = STAR_Y; scene.add(star);
+  const gc = document.createElement("canvas"); gc.width = gc.height = 128; const gx = gc.getContext("2d"), gr = gx.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,240,190,1)"); gr.addColorStop(.25, "rgba(255,200,90,.55)"); gr.addColorStop(1, "rgba(255,190,80,0)"); gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128);
+  const glowTex = new T.CanvasTexture(gc), glow = new T.Sprite(new T.SpriteMaterial({map: glowTex, depthWrite: false, transparent: true, toneMapped: false})); glowTex.colorSpace = T.SRGBColorSpace; glow.scale.setScalar(2.6); glow.position.y = STAR_Y; scene.add(glow);
+  // tronco, falda y nieve
+  const trunk = new T.Mesh(new T.CylinderGeometry(.2, .3, 1.3, 14), new T.MeshStandardMaterial({color: 0x5a3a20, roughness: .9})); trunk.position.y = .62; tree.add(trunk);
+  const gdc = document.createElement("canvas"); gdc.width = gdc.height = 256; const gdx = gdc.getContext("2d"), ggr = gdx.createRadialGradient(128, 128, 60, 128, 128, 128); ggr.addColorStop(0, "#fff"); ggr.addColorStop(.7, "rgba(255,255,255,.85)"); ggr.addColorStop(1, "rgba(255,255,255,0)"); gdx.fillStyle = ggr; gdx.fillRect(0, 0, 256, 256);
+  const ground = new T.Mesh(new T.CircleGeometry(3.7, 64), new T.MeshStandardMaterial({color: 0xeef4f8, roughness: 1, alphaMap: new T.CanvasTexture(gdc), transparent: true, depthWrite: false})); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const skirt = new T.Mesh(new T.CylinderGeometry(1.7, 1.75, .05, 48), new T.MeshStandardMaterial({color: 0x8e1424, roughness: .8})); skirt.position.y = .025; tree.add(skirt);
+  const shc = document.createElement("canvas"); shc.width = shc.height = 128; const sx = shc.getContext("2d"), sgr = sx.createRadialGradient(64, 64, 10, 64, 64, 64); sgr.addColorStop(0, "rgba(0,0,0,.55)"); sgr.addColorStop(1, "rgba(0,0,0,0)"); sx.fillStyle = sgr; sx.fillRect(0, 0, 128, 128);
+  const shadow = new T.Mesh(new T.PlaneGeometry(5.5, 5.5), new T.MeshBasicMaterial({map: new T.CanvasTexture(shc), transparent: true, depthWrite: false})); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .055; scene.add(shadow);
+  // regalos 3D
+  const GC = [[0xd8283c, 0xf2c45a, "dots"], [0x0f7a43, 0xf6efe2, "stripes"], [0xf2c45a, 0xd8283c, "stars"], [0x1a2b6d, 0xf2c45a, "dots"], [0xf6efe2, 0xd8283c, "stripes"], [0x7a1e3c, 0x3dff9a, "stars"]];
+  const paper = (c1, c2, pat) => { const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d"); x.fillStyle = "#" + c1.toString(16).padStart(6, "0"); x.fillRect(0, 0, 256, 256); x.fillStyle = "#" + c2.toString(16).padStart(6, "0"); x.globalAlpha = .55;
+    if (pat === "dots") for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.beginPath(); x.arc(16 + i * 32 + (j % 2) * 16, 16 + j * 32, 5, 0, 6.283); x.fill(); }
+    else if (pat === "stripes") { x.rotate(-.6); for (let i = -20; i < 20; i++) x.fillRect(i * 28, -200, 9, 700); }
+    else for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { x.save(); x.translate(22 + i * 43 + (j % 2) * 21, 22 + j * 43); x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 4 : 10; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); x.restore(); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const gifts = [], giftGroup = new T.Group(); scene.add(giftGroup);
+  const ribbonMat = c => new T.MeshStandardMaterial({color: c, roughness: .28, metalness: .35});
+  function makeGift(k, n) {
+    const [c1, c2, pat] = GC[k % GC.length], w = .62 + (k * 37 % 5) * .06, h = .5 + (k * 53 % 4) * .09, d = .6 + (k * 29 % 3) * .07;
+    const span = Math.min(1.25, .32 * (n - 1)), ang = n > 1 ? -span + 2 * span * k / (n - 1) : 0, rr = 2.0 + (k % 2) * .5;
+    const g = new T.Group(); g.position.set(Math.sin(ang) * rr, 0, Math.cos(ang) * rr); g.rotation.y = ang * .6 + (rnd() - .5) * .4;
+    const map = paper(c1, c2, pat), body = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({map, roughness: .55})); body.position.y = h / 2; g.add(body);
+    const rm = ribbonMat(c2); const r1 = new T.Mesh(new T.BoxGeometry(w * .16, h + .004, d + .004), rm); r1.position.y = h / 2; const r2 = new T.Mesh(new T.BoxGeometry(w + .004, h + .004, d * .16), rm); r2.position.y = h / 2; g.add(r1, r2);
+    const pivot = new T.Group(); pivot.position.set(0, h, -d / 2); g.add(pivot);
+    const lh = .14, lid = new T.Mesh(new T.BoxGeometry(w * 1.07, lh, d * 1.07), new T.MeshStandardMaterial({map, roughness: .5})); lid.position.set(0, lh / 2, d / 2); pivot.add(lid);
+    const l1 = new T.Mesh(new T.BoxGeometry(w * .17, lh + .004, d * 1.074), rm); l1.position.copy(lid.position); const l2 = new T.Mesh(new T.BoxGeometry(w * 1.074, lh + .004, d * .17), rm); l2.position.copy(lid.position); pivot.add(l1, l2);
+    const bow = new T.Group(); bow.position.set(0, lh + .05, d / 2); const tg = new T.TorusGeometry(.12, .04, 10, 24);
+    const b1 = new T.Mesh(tg, rm); b1.rotation.set(0, .5, 0); b1.position.x = -.1; b1.scale.set(1, 1, .6); const b2 = new T.Mesh(tg, rm); b2.rotation.set(0, -.5, 0); b2.position.x = .1; b2.scale.set(1, 1, .6); const kn = new T.Mesh(new T.SphereGeometry(.06, 12, 10), rm);
+    bow.add(b1, b2, kn); bow.rotation.y = .3; pivot.add(bow);
+    g.traverse(o => { if (o.isMesh) o.userData.k = k; });
+    giftGroup.add(g); return {g, pivot, k, h, w, open: 0, target: 0, lift: 0, liftT: 0, done: false, drop: 1};
+  }
+  function setGifts(list) { gifts.splice(0).forEach(o => giftGroup.remove(o.g)); list.forEach((_, k) => gifts.push(makeGift(k, list.length))); }
+  // tamaño y cámara
+  const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; const dist = cam.aspect < .9 ? 18 : 15.8; cam.userData.d = dist; cam.updateProjectionMatrix(); };
+  new ResizeObserver(fit).observe(cv); fit();
+  // interacción: girar el árbol, tocar regalos o la estrella
+  const ray = new T.Raycaster(), ptr = new T.Vector2(); let drag = null, vel = 0, hover = -1, mx = 0, my = 0, lastInteract = 0;
+  const pick = (e, objs) => { const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); return ray.intersectObjects(objs, true)[0]; };
+  cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX, moved: false}; lastInteract = performance.now(); });
+  addEventListener("pointermove", e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5;
+    if (drag) { const dx = e.clientX - drag.lx; drag.lx = e.clientX; if (Math.abs(e.clientX - drag.x) > 6) drag.moved = true; tree.rotation.y += dx * .008; vel = dx * .008; lastInteract = performance.now(); }
+    else if (fine && e.target === cv) { const h = pick(e, giftGroup.children); hover = h ? h.object.userData.k : -1; cv.style.cursor = hover >= 0 ? "pointer" : "grab"; } }, {passive: true});
+  const end = e => { if (!drag) return; const d = drag; drag = null; if (d.moved || performance.now() - d.t > 600 || e.type === "pointercancel") return;
+    const hg = pick(e, giftGroup.children); if (hg) { openGift(hg.object.userData.k); return; }
+    if (pick(e, [star, glow])) { const p = star.position.clone().project(cam), r = cv.getBoundingClientRect(); FX.spark(r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height, ["#f2c45a", "#fff1b8", "#ffffff"], 80, 7, .04, 90, 2.6); Smoke.burst(); const w = $("#wish"); w.classList.add("on"); clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove("on"), 2200); return; }
+    const p = pick(e, [tree]); if (p) { FX.spark(e.clientX, e.clientY, ["#3dff9a", "#f2c45a", "#ff4d6d"], 24, 4, .1, 45, 2.2); } };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  function openGift(k) { const o = gifts[k]; if (!o) return; o.target = 1; o.done = true; const p = new T.Vector3(0, o.h + .2, 0).applyMatrix4(o.g.matrixWorld).project(cam), r = cv.getBoundingClientRect(); giftOpened(k, r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height); }
+  const closeLids = () => gifts.forEach(o => { if (o.target === 1) o.target = .22; });
+  // bucle: solo dibuja cuando el árbol se ve en pantalla
+  let vis = false, grow = 0, growing = false, last = performance.now();
+  new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis && !growing) { growing = true; grow = 0; } }, {rootMargin: "120px"}).observe(cv);
+  const ease = x => 1 - Math.pow(1 - x, 3), back = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!vis || document.hidden || window.PAUSED) return;
+    if (growing && grow < 1) grow = Math.min(1, grow + dt / (reduce ? .01 : 2.6));
+    const gT = back(Math.min(1, grow / .7)); tree.scale.setScalar(Math.max(.001, gT)); tree.position.y = 0;
+    lMat.uniforms.uFade.value = ease(Math.max(0, (grow - .45) / .55)); lMat.uniforms.uTime.value = now / 1000;
+    const sp = Math.max(0, (grow - .6) / .4); star.position.y = STAR_Y + (1 - ease(sp)) * 3; star.scale.setScalar(Math.max(.001, ease(sp))); glow.material.opacity = ease(sp) * (.85 + .15 * Math.sin(now / 300)); star.rotation.y = Math.sin(now / 1600) * .55; glow.position.y = star.position.y;
+    if (!drag) { vel *= .94; tree.rotation.y += vel + (now - lastInteract > 2500 ? dt * .18 : 0); }
+    gifts.forEach((o, i) => { const dp = Math.max(0, Math.min(1, (grow - .55 - i * .06) / .35)); o.g.position.y = (1 - back(dp)) * 2.5; o.g.visible = dp > 0;
+      o.open += (o.target - o.open) * Math.min(1, dt * 7); o.pivot.rotation.x = -o.open * 1.9; o.pivot.position.y = o.h + o.open * .12;
+      o.liftT = hover === i && !o.done ? 1 : 0; o.lift += (o.liftT - o.lift) * Math.min(1, dt * 10);
+      const wig = !o.done && !reduce ? Math.max(0, Math.sin(now / 260 + i * 1.7)) * (Math.sin(now / 1900 + i) > .85 ? .06 : 0) : 0; o.g.children[0].parent.rotation.z = wig; o.g.position.y += o.lift * .12; });
+    cam.position.set(mx * 1.2, 4.2 - my * .8, cam.userData.d || 15.2); cam.lookAt(0, 3.0, 0);
+    R.render(scene, cam); };
+  requestAnimationFrame(loop);
+  box.classList.add("is3d");
+  return {setGifts, closeLids};
+}
+
+const closeModal = () => { $("#modal").classList.remove("on"); $$(".gift.open").forEach(b => b.classList.remove("open")); if (T3) T3.closeLids(); };
 $("#mClose").onclick = closeModal; $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
@@ -624,7 +806,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 function buildTop() {
   const g = $("#garland"); let s = `<path d="M0 10 Q150 80 300 18 T600 18 T900 18 T1200 10" fill="none" stroke="#0f5a32" stroke-width="10"/><path d="M0 10 Q150 80 300 18 T600 18 T900 18 T1200 10" fill="none" stroke="#1d8a4e" stroke-width="3" stroke-dasharray="3 5"/>`;
   const cols = ["#ff4d6d", "#f2c45a", "#3dff9a", "#8fd3ff"];
-  for (let i = 0; i < 24; i++) { const x = 25 + i * 48, seg = (x % 300) / 300, y = 14 + Math.sin(seg * Math.PI) * (x < 300 ? 44 : 22) ; s += `<circle class="bulb" cx="${x}" cy="${y + 10}" r="6.5" fill="${cols[i % 4]}" style="animation-delay:${(i % 4) * .4}s;filter:drop-shadow(0 0 6px ${cols[i % 4]})"/>`; }
+  for (let i = 0; i < 24; i++) { const x = 25 + i * 48, seg = (x % 300) / 300, y = 14 + Math.sin(seg * Math.PI) * (x < 300 ? 44 : 22) ; s += `<circle class="bulb" cx="${x}" cy="${y + 10}" r="6.5" fill="${cols[i % 4]}" style="animation-delay:${(i % 4) * .4}s"/><circle cx="${x}" cy="${y + 10}" r="13" fill="${cols[i % 4]}" opacity=".18"/>`; }
   g.innerHTML = s;
   const canes = $("#canes"), pos = mobile ? [8, 86] : [6, 18, 80, 92];
   canes.innerHTML = pos.map((p, i) => { const len = 70 + (i % 2) * 40; return `<svg class="cane" style="left:${p}%;animation-delay:${-i * 1.2}s" width="46" height="${len + 110}" viewBox="0 0 46 ${len + 110}" aria-hidden="true"><line x1="23" y1="0" x2="23" y2="${len}" stroke="rgba(242,196,90,.6)" stroke-width="1.5"/><path d="M33 ${len + 104}V${len + 26}a10 10 0 0 0-20 0" fill="none" stroke="#fbf6ea" stroke-width="10" stroke-linecap="round"/><path d="M33 ${len + 104}V${len + 26}a10 10 0 0 0-20 0" fill="none" stroke="#d8283c" stroke-width="10" stroke-linecap="round" stroke-dasharray="7 7"/></svg>`; }).join("");
@@ -667,18 +849,19 @@ function render(data) {
   $("#cartaPara").textContent = data.para; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor por ${data.de} para ${data.para} · Navidad 2026`;
   const d = new Date(data.desde + "T12:00:00"); $("#sinceTxt").textContent = d.toLocaleDateString("es-PE", {day: "numeric", month: "long", year: "numeric"});
   typed = false; $("#letterTxt").textContent = ""; $("#letter").classList.remove("on", "end"); $("#env").classList.remove("open");
-  renderGifts(); tickCounts();
+  if (T3) T3.setGifts(data.gifts); else renderGifts(); renderMem(); updOpened(); tickCounts();
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 function start() {
   if (started) return; started = true;
-  $$("[data-split]").forEach(split); buildTop(); buildTree();
+  $$("[data-split]").forEach(split); buildTop();
+  initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
   $("#app").classList.remove("hidden"); $("#app").removeAttribute("aria-hidden"); document.body.classList.remove("locked"); $("#music").classList.remove("hide");
   requestAnimationFrame(() => requestAnimationFrame(() => $("#hero").classList.add("show")));
   setInterval(tickCounts, 1000);
   const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add("in"); io.unobserve(en.target); }), {threshold: .15});
   $$(".rv").forEach((r, i) => { r.style.transitionDelay = (i % 3) * 90 + "ms"; io.observe(r); });
-  new IntersectionObserver(([en], o) => { if (en.isIntersecting) { $("#treebox").classList.add("grown"); o.disconnect(); setTimeout(() => { const r = $("#tree").getBoundingClientRect(); FX.spark(r.left + r.width / 2, r.top + r.height * .09, ["#f2c45a", "#fff1b8", "#3dff9a"], 70, 6, .05, 80, 2.4); }, 2600); } }, {threshold: .3}).observe($("#treebox"));
+  new IntersectionObserver(([en], o) => { if (en.isIntersecting && !T3) { $("#treebox").classList.add("grown"); o.disconnect(); setTimeout(() => { if (T3) return; const r = $("#tree").getBoundingClientRect(); FX.spark(r.left + r.width / 2, r.top + r.height * .09, ["#f2c45a", "#fff1b8", "#3dff9a"], 70, 6, .05, 80, 2.4); }, 2600); } }, {threshold: .3}).observe($("#treebox"));
 }
 
 /* ===================== INGRESO ===================== */
