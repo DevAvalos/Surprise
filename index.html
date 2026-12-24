@@ -703,17 +703,18 @@ const Smoke = (() => {
   const cv = $("#smoke"), gl = cv.getContext("webgl", {antialias: false, depth: false, powerPreference: "low-power"});
   if (!gl) return {burst() {}};
   const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
-  const fs = `precision mediump float;uniform vec2 r;uniform float t;uniform vec2 m;uniform float b;
+  const fs = `#define OCT ${mobile ? 4 : 3}
+precision mediump float;uniform vec2 r;uniform float t;uniform vec2 m;uniform float b;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;mat2 R=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){v+=a*n(p);p=R*p*2.03;a*=.5;}return v;}
+float fbm(vec2 p){float v=0.,a=.5;mat2 R=mat2(.8,.6,-.6,.8);for(int i=0;i<OCT;i++){v+=a*n(p);p=R*p*2.03;a*=.5;}return v;}
 void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=(gl_FragCoord.xy-.5*r)/r.y*2.4;float T=t*.035;
 p+=m*.25;
 vec2 q=vec2(fbm(p+vec2(0.,T)),fbm(p+vec2(5.2,1.3)-T*.7));
 vec2 w=vec2(fbm(p+3.*q+vec2(1.7,9.2)+T*1.4),fbm(p+3.*q+vec2(8.3,2.8)-T*1.1));
 float f=fbm(p+3.2*w+vec2(0.,-T*2.));
-vec3 c=mix(vec3(.004,.03,.018),vec3(.02,.2,.11),clamp(f*f*2.2,0.,1.));
-c=mix(c,vec3(.12,.9,.48),clamp(length(w)*f*f*1.1-.3,0.,1.)*(.7+b));
+vec3 c=mix(vec3(.003,.022,.013),vec3(.016,.16,.088),clamp(f*f*2.2,0.,1.));
+c=mix(c,vec3(.12,.9,.48),clamp(length(w)*f*f*1.1-.3,0.,1.)*(.55+b));
 c+=vec3(1.,.78,.35)*pow(clamp(f-.58,0.,1.),2.5)*(1.6+b*3.);
 c*=.32+.8*smoothstep(1.35,.15,length(uv-vec2(.5,.45)));
 gl_FragColor=vec4(c,1.);}`;
@@ -722,11 +723,11 @@ gl_FragColor=vec4(c,1.);}`;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = k => gl.getUniformLocation(pr, k), ur = U("r"), ut = U("t"), um = U("m"), ub = U("b");
-  const scale = Math.min(mobile ? .45 : .5, (mobile ? 340 : 620) / Math.max(innerWidth, 1)); let mx = 0, my = 0, tx = 0, ty = 0, boost = 0, last = 0, t0 = performance.now();
+  let scale = Math.min(mobile ? .45 : .4, (mobile ? 340 : 480) / Math.max(innerWidth, 1)); let mx = 0, my = 0, tx = 0, ty = 0, boost = 0, last = 0, t0 = performance.now(), lowDone = false;
   const size = () => { cv.width = Math.max(2, innerWidth * scale | 0); cv.height = Math.max(2, innerHeight * scale | 0); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(ur, cv.width, cv.height); };
   size(); addEventListener("resize", size);
   addEventListener("pointermove", e => { tx = e.clientX / innerWidth - .5; ty = .5 - e.clientY / innerHeight; }, {passive: true});
-  const frame = now => { requestAnimationFrame(frame); if (document.hidden || window.PAUSED || now - last < (now - SCROLLT < 160 ? 70 : 32)) return; last = now; mx += (tx - mx) * .05; my += (ty - my) * .05; boost *= .95;
+  const frame = now => { requestAnimationFrame(frame); if (document.hidden || window.PAUSED || now - last < (now - SCROLLT < 160 ? 80 : (window.TREEVIS || window.LOWQ) ? 60 : 40)) return; last = now; if (window.LOWQ && !lowDone) { lowDone = true; scale *= .7; size(); } mx += (tx - mx) * .05; my += (ty - my) * .05; boost *= .95;
     gl.uniform1f(ut, reduce ? 20 : (now - t0) / 1000); gl.uniform2f(um, mx, my); gl.uniform1f(ub, boost); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   requestAnimationFrame(frame);
   return {burst() { boost = 1; }};
@@ -746,7 +747,7 @@ const FX = (() => {
   const SPR = {}, sprite = c => SPR[c] || (SPR[c] = (() => { const s = document.createElement("canvas"); s.width = s.height = 32; const x = s.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "#fff"); g.addColorStop(.22, c); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return s; })());
   const MAXP = mobile ? 900 : 1800;
   let lastFx = 0;
-  const loop = now => { requestAnimationFrame(loop); if (document.hidden || window.PAUSED || now - lastFx < 15.5) return; lastFx = now; ctx.clearRect(0, 0, W, H);
+  const loop = now => { requestAnimationFrame(loop); if (document.hidden || window.PAUSED || now - lastFx < (window.LOWQ ? 32 : 21)) return; lastFx = now; ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fff"; ctx.globalAlpha = .7; ctx.beginPath();
     for (const f of snow) { f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .35; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 6.283); }
     ctx.fill(); ctx.globalCompositeOperation = "lighter"; const fs = sprite("#3dff9a");
@@ -1066,9 +1067,11 @@ async function initTree3D() {
   const highlight = k => { const o = gifts[k]; if (o && !o.done) o.hl = performance.now() + 4500; };
   // bucle: solo dibuja cuando el árbol se ve en pantalla
   let vis = false, grow = 0, growing = false, last = performance.now();
-  new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis && !growing) { growing = true; grow = 0; } }, {rootMargin: "120px"}).observe(cv);
+  let lastInt = 0, slow = 0, lowq = false; ['pointerdown', 'pointermove', 'wheel'].forEach(ev => cv.addEventListener(ev, () => { lastInt = performance.now(); }, {passive: true}));
+  new IntersectionObserver(([en]) => { vis = en.isIntersecting; window.TREEVIS = vis; if (vis && !growing) { growing = true; grow = 0; } }, {rootMargin: "120px"}).observe(cv);
   const ease = x => 1 - Math.pow(1 - x, 3), back = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  const loop = now => { requestAnimationFrame(loop); if (!vis || document.hidden || window.PAUSED) { last = now; return; } if (now - last < (now - SCROLLT < 160 ? 31 : 15.5)) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const loop = now => { requestAnimationFrame(loop); if (!vis || document.hidden || window.PAUSED) { last = now; return; } const gap = now - last; if (gap < (now - SCROLLT < 160 ? 31 : now - lastInt < 1500 || (growing && grow < 1) ? 15.5 : 24)) return; const dt = Math.min(.05, gap / 1000); last = now;
+    if (!lowq) { slow = gap > 45 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40) { lowq = true; window.LOWQ = true; R.setPixelRatio(.8); R.setSize(cv.clientWidth, cv.clientHeight, false); } }
     if (growing && grow < 1) grow = Math.min(1, grow + dt / (reduce ? .01 : 1.5));
     if (pendingHover) { const h = pick(pendingHover, giftGroup.children); pendingHover = null; hover = h ? h.object.userData.k : -1; cv.style.cursor = hover >= 0 ? "pointer" : "grab"; }
     const gT = back(Math.min(1, grow / .7)); tree.scale.setScalar(Math.max(.001, gT)); tree.position.y = 0;
