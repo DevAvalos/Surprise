@@ -12,9 +12,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Great+Vibes&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" defer></script>
 <style>
 :root{--bg:#03110b;--g1:#0b3d24;--g2:#13a35c;--glow:#3dff9a;--gold:#f2c45a;--gold2:#b8862f;--red:#d8283c;--cream:#f6efe2;--muted:#a9c7b5;--serif:"Cinzel",Georgia,serif;--script:"Great Vibes",cursive;--sans:"Manrope",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:clip}
 html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text!important;user-select:text!important}
@@ -193,7 +197,11 @@ svg{display:block}
 /* ---------- Carta ---------- */
 .letterbox{display:grid;justify-items:center}
 .env{position:relative;width:min(520px,92vw);aspect-ratio:1.55;cursor:pointer;perspective:1200px;margin-top:2rem;transition:opacity .45s,transform .55s cubic-bezier(.5,0,.2,1)}
-.env.gone{opacity:0;transform:translateY(50px) scale(.82);pointer-events:none}
+.env.sent{transform:scale(.86)}
+.env.open.sent .flap{transform:none;z-index:4;transition-delay:.15s}
+.env.sent .paper{opacity:0;transition:opacity .25s}
+.env.open.sent .seal{transform:none;opacity:1;transition-delay:.5s}
+.env.sent .tap{opacity:1}
 .env[hidden]{display:none}
 .env .back{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#a51d2e,#6e1220)}
 .env .front{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#c0283a,#7d1525);clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%);z-index:3}
@@ -203,13 +211,15 @@ svg{display:block}
 .env.open .seal{transform:scale(0) rotate(90deg);opacity:0}
 .env .paper{position:absolute;left:6%;right:6%;top:8%;bottom:8%;background:#fbf6ea;border-radius:6px;z-index:2;transition:transform 1s cubic-bezier(.3,1.2,.5,1) .5s}
 .env.open .paper{transform:translateY(-55%)}
-.env.open.gone .paper{transform:translateY(-120%)}
+
 .env .tap{position:absolute;left:0;right:0;bottom:-2.4rem;text-align:center;font-size:.85rem;color:var(--muted);animation:pulse 2s infinite}
-.env.open .tap{opacity:0}
+.env.open:not(.sent) .tap{opacity:0}
 .letter{width:min(620px,100%);background:#fbf6ea;color:#2a241c;border-radius:12px;padding:clamp(1.6rem,5vw,3rem);margin-top:.5rem;box-shadow:0 40px 80px rgba(0,0,0,.45);position:relative;z-index:3;display:none;transform-origin:50% 0;background-image:repeating-linear-gradient(transparent 0 31px,rgba(14,90,51,.12) 31px 32px)}
 .letter.on{display:block;animation:rise .8s cubic-bezier(.2,.9,.2,1)}
-.letter.out{animation:fold .55s cubic-bezier(.6,0,.4,1) forwards}
-@keyframes fold{to{opacity:0;transform:translateY(60px) scaleY(.2)}}
+.letter.on{animation:comeOut .9s cubic-bezier(.2,.9,.25,1)}
+@keyframes comeOut{from{opacity:0;transform:translateY(-38vh) scale(.42)}60%{opacity:1}to{opacity:1;transform:none}}
+.letter.out{animation:goBack .6s cubic-bezier(.6,0,.4,1) forwards}
+@keyframes goBack{to{opacity:0;transform:translateY(-38vh) scale(.42)}}
 .lclose{display:none;margin:1.6rem auto 0;min-height:46px;padding:.6rem 1.3rem;border-radius:999px;border:1.5px solid rgba(14,90,51,.4);color:#0e5a33;font-weight:700;font-size:.9rem;transition:background .2s}
 .lclose:hover{background:rgba(14,90,51,.08)}
 .letter.end .lclose{display:flex}
@@ -225,6 +235,13 @@ svg{display:block}
 .final .btn{margin-top:1.8rem}
 footer{position:relative;z-index:1;text-align:center;padding:2rem 1rem 6rem;color:var(--muted);font-size:.85rem}
 
+/* ---------- Navegación ---------- */
+.topnav{position:fixed;left:max(1rem,env(safe-area-inset-left));top:max(1rem,env(safe-area-inset-top));z-index:56;display:flex;gap:.4rem;opacity:0;transform:translateY(-10px);transition:opacity .4s,transform .4s;pointer-events:none}
+.topnav.on{opacity:1;transform:none;pointer-events:auto}
+.topnav button{min-height:40px;padding:.45rem .9rem;border-radius:999px;font:700 .78rem var(--sans);letter-spacing:.04em;color:#c8ffe2;background:rgba(3,30,18,.85);border:1px solid rgba(61,255,154,.35);transition:background .2s,transform .2s}
+.topnav button:hover{background:rgba(61,255,154,.15);transform:translateY(-1px)}
+@media (min-width:1100px){body.has-film .topnav{left:calc(var(--film) + 1rem)}}
+body.adm-open .topnav{visibility:hidden}
 /* ---------- Música ---------- */
 .music{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));z-index:55;display:flex;flex-direction:column;align-items:center}
 .music.hide{display:none}
@@ -443,7 +460,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
       <div class="title rv"><small>Una carta</small><h3>Para <em id="cartaPara">ti</em></h3></div>
       <div class="env rv" id="env" role="button" tabindex="0" aria-label="Abrir la carta">
         <div class="back"></div><div class="paper"></div><div class="front"></div><div class="flap"></div><div class="seal">♥</div>
-        <div class="tap">Toca para abrir</div>
+        <div class="tap" id="envTap">Toca para abrir</div>
       </div>
       <article class="letter" id="letter"><div class="txt" id="letterTxt"></div><button class="lclose" id="lClose" type="button">Guardar la carta en el sobre</button></article>
     </div>
@@ -458,6 +475,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
   </section>
   <footer id="foot"></footer>
 </main>
+<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" id="logout" aria-label="Salir y volver a pedir la clave">Salir 🔒</button></nav>
 <button class="abtn g hidden" id="backAdm" type="button" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(1rem,env(safe-area-inset-bottom));z-index:56;box-shadow:0 10px 30px rgba(0,0,0,.5)">← Volver al panel</button>
 <div class="music hide" id="music">
   <div class="vol"><input type="range" id="mVol" min="0" max="0.6" step="0.01" aria-label="Volumen de la música"></div>
@@ -473,7 +491,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
 </div>
 
 <!-- ============ PANEL DE DIEGO ============ -->
-<section id="admin" aria-label="Panel de Diego">
+<section id="admin" aria-label="Panel de Diego" data-lenis-prevent>
   <div class="abar"><b>✦ Panel de <span>Diego</span></b><button class="abtn" type="button" data-admclose>Salir</button></div>
   <div class="alog" id="admLogin"><div class="acard">
     <h3>Hola Diego 👋</h3>
@@ -622,7 +640,8 @@ const FX = (() => {
   const firework = (x, y) => rockets.push({x: x ?? W * (.2 + Math.random() * .6), y: H + 10, ty: y ?? H * (.15 + Math.random() * .3), vy: -(H / 55) - 4, c: [["#3dff9a", "#f2c45a"], ["#ff4d6d", "#fff1c1"], ["#9dffcc", "#ff4d6d"], ["#f2c45a", "#ffffff"]][Math.random() * 4 | 0]});
   const SPR = {}, sprite = c => SPR[c] || (SPR[c] = (() => { const s = document.createElement("canvas"); s.width = s.height = 32; const x = s.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "#fff"); g.addColorStop(.22, c); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return s; })());
   const MAXP = mobile ? 900 : 1800;
-  const loop = () => { requestAnimationFrame(loop); if (document.hidden || window.PAUSED) return; ctx.clearRect(0, 0, W, H);
+  let lastFx = 0;
+  const loop = now => { requestAnimationFrame(loop); if (document.hidden || window.PAUSED || now - lastFx < 15.5) return; lastFx = now; ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fff"; ctx.globalAlpha = .7; ctx.beginPath();
     for (const f of snow) { f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .35; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 6.283); }
     ctx.fill(); ctx.globalCompositeOperation = "lighter"; const fs = sprite("#3dff9a");
@@ -794,7 +813,7 @@ function renderMem() {
   $("#memL").innerHTML = L.join(""); $("#memR").innerHTML = Rr.join(""); $("#memStrip").innerHTML = DATA.gifts.map(pol).join("");
 }
 const unlockMem = k => $$(`.pol[data-k="${k}"]`).forEach(p => p.classList.remove("locked"));
-document.addEventListener("click", e => { const p = e.target.closest(".pol"); if (!p) return; if (p.classList.contains("locked")) { const k = +p.dataset.k; if (T3) T3.highlight(k); else { const b = $(`.gift[data-k="${k}"]`); if (b) { b.classList.add("hl"); setTimeout(() => b.classList.remove("hl"), 4500); } } const tb = $("#treebox").getBoundingClientRect(); if (tb.bottom < 80 || tb.top > innerHeight - 120) $("#treebox").scrollIntoView({behavior: "smooth", block: "center"}); return; } const r = p.getBoundingClientRect(); giftOpened(+p.dataset.k, r.left + r.width / 2, r.top + r.height / 2); });
+document.addEventListener("click", e => { const p = e.target.closest(".pol"); if (!p) return; if (p.classList.contains("locked")) { const k = +p.dataset.k; if (T3) T3.highlight(k); else { const b = $(`.gift[data-k="${k}"]`); if (b) { b.classList.add("hl"); setTimeout(() => b.classList.remove("hl"), 4500); } } const tb = $("#treebox").getBoundingClientRect(); if (tb.bottom < 80 || tb.top > innerHeight - 120) goTo($("#treebox"), {center: true}); return; } const r = p.getBoundingClientRect(); giftOpened(+p.dataset.k, r.left + r.width / 2, r.top + r.height / 2); });
 /* ===================== ÁRBOL 3D (Three.js) ===================== */
 let T3 = null;
 async function initTree3D() {
@@ -918,7 +937,7 @@ async function initTree3D() {
   let vis = false, grow = 0, growing = false, last = performance.now();
   new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis && !growing) { growing = true; grow = 0; } }, {rootMargin: "120px"}).observe(cv);
   const ease = x => 1 - Math.pow(1 - x, 3), back = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!vis || document.hidden || window.PAUSED) return;
+  const loop = now => { requestAnimationFrame(loop); if (!vis || document.hidden || window.PAUSED) { last = now; return; } if (now - last < 15.5) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (growing && grow < 1) grow = Math.min(1, grow + dt / (reduce ? .01 : 1.5));
     if (pendingHover) { const h = pick(pendingHover, giftGroup.children); pendingHover = null; hover = h ? h.object.userData.k : -1; cv.style.cursor = hover >= 0 ? "pointer" : "grab"; }
     const gT = back(Math.min(1, grow / .7)); tree.scale.setScalar(Math.max(.001, gT)); tree.position.y = 0;
@@ -968,16 +987,15 @@ function tickCounts() {
 /* ===================== CARTA ===================== */
 let typed = false, letterBusy = false;
 function openLetter() {
-  const env = $("#env"); if (letterBusy || env.classList.contains("open")) return; letterBusy = true; env.classList.add("open");
+  const env = $("#env"); if (letterBusy) return; if (env.classList.contains("sent")) { closeLetter(); return; } letterBusy = true; env.classList.add("open");
   const r = env.getBoundingClientRect(); FX.spark(r.left + r.width / 2, r.top + r.height * .3, ["#ff4d6d", "#f2c45a", "#fff"], 40, 5, .12, 60, 2.5);
-  setTimeout(() => { env.classList.add("gone"); setTimeout(() => {
-    env.hidden = true; const L = $("#letter"); L.classList.remove("out"); L.classList.add("on");
-    const top = $("#carta .title").getBoundingClientRect().top + scrollY - 16; scrollTo({top, behavior: reduce ? "auto" : "smooth"}); typeLetter(); letterBusy = false; }, 450); }, 1100);
+  setTimeout(() => { env.classList.add("sent"); $("#envTap").textContent = "Toca el sobre para guardar la carta"; const L = $("#letter"); L.classList.remove("out"); L.classList.add("on"); typeLetter();
+    goTo($("#carta .title"), {offset: -16}); setTimeout(() => { letterBusy = false; }, 600); }, 900);
 }
 function closeLetter() {
-  const L = $("#letter"), env = $("#env"); if (letterBusy) return; letterBusy = true; L.classList.add("out");
-  setTimeout(() => { L.classList.remove("on", "out"); env.hidden = false; void env.offsetWidth; env.classList.remove("gone"); env.scrollIntoView({behavior: "smooth", block: "center"});
-    setTimeout(() => { env.classList.remove("open"); letterBusy = false; }, 600); }, 550);
+  const L = $("#letter"), env = $("#env"); if (letterBusy || !L.classList.contains("on")) return; letterBusy = true; goTo(env, {center: true}); L.classList.add("out");
+  setTimeout(() => { L.classList.remove("on", "out"); env.classList.remove("sent"); $("#envTap").textContent = "Toca para abrir";
+    setTimeout(() => { env.classList.remove("open"); letterBusy = false; }, 450); }, 580);
 }
 $("#lClose").onclick = closeLetter;
 function typeLetter() {
@@ -994,13 +1012,15 @@ $("#final").addEventListener("pointerdown", e => { if (e.target.closest("#fwBtn"
 $("#fwBtn").onclick = () => { for (let i = 0; i < 6; i++) setTimeout(() => FX.firework(), i * 260); };
 
 /* ===================== MOSTRAR CONTENIDO ===================== */
+const SUG_LETTER = "Mi Beba:\n\nEsta Navidad quise regalarte algo hecho solo para ti.\n\nDesde aquel 26 de julio eres mi enamorada, mi amiga y mi lugar favorito. Gracias por cada paseo, cada conversación y cada película que vemos juntos.\n\nComo en Deadpool, tu locura combina con la mía, y no la cambiaría por nada.\n\nY como dijo Doctor Strange, te amaría en todos los universos. Pero en este, que es el nuestro, te elijo a ti.\n\nTe amo 3000.\n\nFeliz Navidad, mi amor.\n\nDiego";
+const cleanLetter = d => { let s = d.letter || ""; if (/blanco del Madrid/.test(s)) s = SUG_LETTER.replace("Mi Beba", "Mi " + (d.para || "Beba")).replace(/Diego$/, d.de || "Diego"); return s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/[ \t]+\n/g, "\n").replace(/ {2,}/g, " ").trim(); };
 let started = false;
 function render(data) {
-  DATA = data; openedSet = new Set();
+  data.letter = cleanLetter(data); DATA = data; openedSet = new Set();
   $("#heroLove").textContent = data.love || "mi amor"; $("#heroSub").innerHTML = `${esc(data.sub)}<br><b>Para ${esc(data.para)}</b>, de ${esc(data.de)} 💚`;
   $("#cartaPara").textContent = data.para; $("#ini").innerHTML = `${esc((data.de || "D")[0].toUpperCase())}<i>&amp;</i>${esc((data.para || "B")[0].toUpperCase())}`; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor por ${data.de} para ${data.para} · Navidad 2026`;
   const d = new Date(data.desde + "T12:00:00"); $("#sinceTxt").textContent = d.toLocaleDateString("es-PE", {day: "numeric", month: "long", year: "numeric"});
-  typed = false; $("#letterTxt").textContent = ""; $("#letter").classList.remove("on", "end", "out"); $("#env").classList.remove("open", "gone"); $("#env").hidden = false; letterBusy = false;
+  typed = false; $("#letterTxt").textContent = ""; $("#letter").classList.remove("on", "end", "out"); $("#env").classList.remove("open", "sent"); $("#envTap").textContent = "Toca para abrir"; letterBusy = false;
   if (T3) T3.setGifts(data.gifts); else renderGifts(); renderMem(); renderFilm(); Music.load(data.music || 0); updOpened(); tickCounts();
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -1008,13 +1028,21 @@ function start() {
   if (started) return; started = true;
   $$("[data-split]").forEach(split); buildTop();
   initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
-  $("#app").classList.remove("hidden"); $("#app").removeAttribute("aria-hidden"); document.body.classList.remove("locked"); $("#music").classList.remove("hide");
+  $("#app").classList.remove("hidden"); $("#app").removeAttribute("aria-hidden"); document.body.classList.remove("locked"); $("#music").classList.remove("hide"); $("#topnav").classList.remove("hidden"); requestAnimationFrame(() => $("#topnav").classList.add("on")); if (window.Lenis) initLenis(); else addEventListener("load", initLenis);
   requestAnimationFrame(() => requestAnimationFrame(() => $("#hero").classList.add("show")));
   setInterval(tickCounts, 1000);
   const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add("in"); io.unobserve(en.target); }), {threshold: .15});
   $$(".rv").forEach((r, i) => { r.style.transitionDelay = (i % 3) * 90 + "ms"; io.observe(r); });
   new IntersectionObserver(([en], o) => { if (en.isIntersecting && !T3) { $("#treebox").classList.add("grown"); o.disconnect(); setTimeout(() => { if (T3) return; const r = $("#tree").getBoundingClientRect(); FX.spark(r.left + r.width / 2, r.top + r.height * .09, ["#f2c45a", "#fff1b8", "#3dff9a"], 70, 6, .05, 80, 2.4); }, 2600); } }, {threshold: .3}).observe($("#treebox"));
 }
+
+/* ===================== SCROLL SUAVE Y NAVEGACIÓN ===================== */
+let lenis = null;
+function initLenis() { if (lenis || reduce || !window.Lenis || !fine) return; try { lenis = new Lenis({autoRaf: true, lerp: .11, wheelMultiplier: .95, smoothWheel: true}); window.lenis = lenis; } catch (e) { lenis = null; } }
+function goTo(el, o = {}) { if (!el) return; if (lenis) { const off = o.center ? -(innerHeight - el.getBoundingClientRect().height) / 2 : (o.offset || 0); lenis.scrollTo(el, {offset: off, duration: 1.1}); } else el.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: o.center ? "center" : "start"}); }
+$("#goTop").onclick = () => { if (lenis) lenis.scrollTo(0, {duration: 1.4}); else scrollTo({top: 0, behavior: "smooth"}); };
+$("#logout").onclick = () => { try { sessionStorage.removeItem("sk"); } catch (e) {} document.body.style.transition = "opacity .5s"; document.body.style.opacity = "0"; setTimeout(() => location.replace(location.pathname), 500); };
+let navT = 0; addEventListener("scroll", () => { if (navT) return; navT = requestAnimationFrame(() => { navT = 0; $("#topnav").classList.toggle("on", started); }); }, {passive: true});
 
 /* ===================== PROTECCIÓN (sin clic derecho, F12 ni zoom) ===================== */
 addEventListener("contextmenu", e => { if (!e.target.closest("input,textarea")) e.preventDefault(); });
@@ -1050,7 +1078,7 @@ $("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=
 const ADM = {raw: null, pass: "", data: null, priv: {token: "", guest: ""}, dirty: false};
 async function sealPriv(pass, obj) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await kek(pass, salt), te.encode(JSON.stringify(obj))); return {salt: toB64(salt), iv: toB64(iv), ct: toB64(new Uint8Array(ct))}; }
 async function openPriv(pass, p) { const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(p.iv)}, await kek(pass, fromB64(p.salt)), fromB64(p.ct)); return JSON.parse(td.decode(pt)); }
-const showAdmin = () => { const on = location.hash === "#admin"; $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
+const showAdmin = () => { const on = location.hash === "#admin"; $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
 $("#diegoBtn").onclick = () => { location.hash = "admin"; };
 addEventListener("hashchange", showAdmin); showAdmin();
 $$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); });
@@ -1081,7 +1109,6 @@ const mark = () => { ADM.dirty = true; ADM._warned = false; $("#dockSt").innerHT
 $("#aGifts").addEventListener("input", e => { const inp = e.target.closest("[data-f]"); if (!inp) return; ADM.data.gifts[+inp.closest(".tile").dataset.k][inp.dataset.f] = inp.value; mark(); });
 ["aPara", "aDe", "aDesde", "aFinal", "aSub", "aLetter"].forEach(id => $("#" + id).addEventListener("input", mark));
 $("#aGuest").addEventListener("input", () => { keyState(); mark(); });
-const SUG_LETTER = "Mi Beba:\n\nEsta Navidad quise regalarte algo hecho solo para ti.\n\nDesde aquel 26 de julio eres mi enamorada, mi amiga y mi lugar favorito. Gracias por cada paseo, cada conversación y cada película que vemos juntos.\n\nComo en Deadpool, tu locura combina con la mía, y no la cambiaría por nada.\n\nY como dijo Doctor Strange, te amaría en todos los universos. Pero en este, que es el nuestro, te elijo a ti.\n\nTe amo 3000.\n\nFeliz Navidad, mi amor.\n\nDiego";
 $("#aLetterSug").onclick = () => { $("#aLetter").value = SUG_LETTER.replace(/Diego$/, $("#aDe").value.trim() || "Diego").replace("Mi Beba", "Mi " + ($("#aPara").value.trim() || "Beba")); mark(); };
 function renderFilmAdm() { const f = ADM.data.film || []; $("#filmCount").textContent = f.length + (f.length === 1 ? " foto" : " fotos"); $("#filmGrid").innerHTML = f.map((src, i) => `<div><img src="${src}" alt=""><button type="button" data-fi="${i}" aria-label="Quitar foto">×</button></div>`).join(""); }
 const shrinkTo = (file, M, q) => new Promise((ok, no) => { const img = new Image(); img.onload = () => { const s = Math.min(1, M / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL("image/jpeg", q)); }; img.onerror = no; img.src = URL.createObjectURL(file); });
