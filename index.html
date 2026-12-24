@@ -304,6 +304,9 @@ body.adm-open .topnav{visibility:hidden}
 .eq i{width:3px;height:100%;background:currentColor;border-radius:2px;transform-origin:bottom;animation:eq 1s ease-in-out infinite;will-change:transform}
 .eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
 @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.music.need .mbtn{animation:needPulse 1.4s ease-in-out infinite;border-color:#f2c45a}
+.music.need::after{content:"Toca para escuchar 🎵";position:absolute;right:64px;bottom:12px;white-space:nowrap;font:700 .78rem var(--sans);color:#02170c;background:#f2c45a;padding:.45rem .8rem;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+@keyframes needPulse{50%{box-shadow:0 0 0 10px rgba(242,196,90,.2),0 0 30px rgba(242,196,90,.5)}}
 .music.muted .eq{display:none}.music:not(.muted) .mx{display:none}
 .vol{order:-1;margin-bottom:.6rem;width:44px;height:0;overflow:hidden;opacity:0;border-radius:22px;background:rgba(3,30,18,.92);border:1px solid rgba(61,255,154,.3);display:grid;place-items:center;transition:height .25s,opacity .25s}
 .music:hover .vol,.music.showvol .vol{height:150px;opacity:1}
@@ -534,7 +537,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
   </section>
   <footer id="foot"></footer>
 </main>
-<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" id="logout" aria-label="Salir y volver a pedir la clave">Salir 🔒</button></nav>
+<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" id="goPanel" class="hidden" aria-label="Abrir el panel">✦ Panel</button><button type="button" id="logout" aria-label="Salir y volver a pedir la clave">Salir 🔒</button></nav>
 <button class="abtn g hidden" id="backAdm" type="button" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(1rem,env(safe-area-inset-bottom));z-index:56;box-shadow:0 10px 30px rgba(0,0,0,.5)">← Volver al panel</button>
 <div class="music hide" id="music">
   <div class="vol"><input type="range" id="mVol" min="0" max="0.6" step="0.01" aria-label="Volumen de la música"></div>
@@ -727,8 +730,11 @@ const FX = (() => {
 /* ===================== MÚSICA (canción propia o caja musical) ===================== */
 const LS = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 const Music = (() => {
-  let ac, master, synthOn = false, timer, step = 0, audio = null, ver = null, started = false, fadeT;
-  let vol = LS.get("vol") !== null ? +LS.get("vol") : .15, muted = LS.get("muted") === "1";
+  // Un solo reproductor que se "desbloquea" con el primer toque, así el navegador siempre deja sonar la canción.
+  let ac, master, synthOn = false, timer, step = 0, started = false, fadeT, hasFile = null, holdPause = false;
+  let vol = LS.get("vol") !== null ? +LS.get("vol") : .15, muted = false;
+  if (!(vol > 0)) vol = .15;
+  const audio = new Audio(); audio.loop = true; audio.preload = "auto"; audio.setAttribute("playsinline", "");
   const N = {C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784};
   const S = "E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4,- 2".split(",").map(x => x.split(" "));
   const beat = .27;
@@ -737,16 +743,22 @@ const Music = (() => {
   const sched = () => { let t = ac.currentTime + .05; const end = t + 1.2; while (t < end) { const [n, len] = S[step]; const d = +len * beat; if (n !== "-") note(N[n], t, d); t += d; step = (step + 1) % S.length; } timer = setTimeout(sched, (t - ac.currentTime - .1) * 1000); };
   const synthStart = () => { ctx().resume(); if (!synthOn) { synthOn = true; sched(); } };
   const synthStop = () => { clearTimeout(timer); synthOn = false; };
-  const ui = () => { const el = $("#music"), r = $("#mVol"); el.classList.toggle("muted", muted || vol === 0); r.value = vol; r.style.setProperty("--v", (vol / .6 * 100) + "%"); };
-  const apply = () => { const v = muted ? 0 : vol; if (audio && !fadeT) audio.volume = v; if (master) master.gain.value = v * 1.4; ui(); };
-  const fadeIn = () => { clearInterval(fadeT); audio.volume = 0; let x = 0; fadeT = setInterval(() => { x += .05; audio.volume = Math.min(1, Math.max(0, vol * x)); if (x >= 1) { clearInterval(fadeT); fadeT = null; } }, 100); };
-  function load(v) { if (ver === v) return; ver = v; if (audio) { audio.pause(); audio = null; }
-    const a = new Audio(); a.loop = true; a.preload = "auto"; a.addEventListener("error", () => { if (audio === a) { audio = null; if (started && !muted) synthStart(); } }, {once: true});
-    a.src = "musica.mp3?v=" + (v || 0); audio = a; if (started && !muted) play(); }
-  function play() { started = true; if (muted) { ui(); return; } if (audio) { synthStop(); audio.play().then(fadeIn).catch(() => {}); } else synthStart(); apply(); }
-  function toggle() { muted = !muted; LS.set("muted", muted ? "1" : "0"); if (muted) { if (audio) audio.pause(); synthStop(); } else play(); apply(); }
-  function setVol(v) { vol = v; LS.set("vol", v); if (v > 0 && muted) { muted = false; LS.set("muted", "0"); play(); } apply(); }
-  return {load, play, toggle, setVol, ui};
+  const ui = () => { const el = $("#music"), r = $("#mVol"), silent = muted || vol === 0 || (started && !holdPause && !synthOn && audio.paused); el.classList.toggle("muted", silent); el.classList.toggle("need", started && !muted && !holdPause && !synthOn && audio.paused); r.value = vol; r.style.setProperty("--v", (vol / .6 * 100) + "%"); };
+  const apply = () => { const v = muted ? 0 : vol; if (!fadeT) audio.volume = v; if (master) master.gain.value = v * 1.4; ui(); };
+  const fadeIn = () => { clearInterval(fadeT); audio.volume = 0; let x = 0; fadeT = setInterval(() => { x += .05; audio.volume = Math.min(1, Math.max(0, (muted ? 0 : vol) * x)); if (x >= 1) { clearInterval(fadeT); fadeT = null; } }, 100); };
+  audio.addEventListener("error", () => { if (!audio.getAttribute("src")) return; hasFile = false; if (started && !muted && !holdPause) synthStart(); });
+  audio.addEventListener("canplay", () => { hasFile = true; });
+  ["playing", "pause"].forEach(ev => audio.addEventListener(ev, () => ui()));
+  const srcFor = v => "musica.mp3?v=" + (v || (typeof VAULT !== "undefined" && VAULT.data ? VAULT.data.iv.slice(0, 8).replace(/\W/g, "") : 0));
+  // Se llama dentro del clic de "Abrir": desbloquea el audio aunque luego haya que esperar a la clave
+  function prime() { try { ctx().resume(); } catch (e) {} if (!audio.getAttribute("src")) audio.src = srcFor(); audio.muted = true; const p = audio.play(); if (p) p.then(() => { if (!started) audio.pause(); audio.muted = false; }).catch(() => { audio.muted = false; }); }
+  function load(v) { const s = srcFor(v); if (audio.getAttribute("src") === s) return; const wasPlaying = !audio.paused; hasFile = null; audio.src = s; if (wasPlaying || (started && !muted && !holdPause)) play(); }
+  function play() { started = true; muted = false; if (holdPause) { ui(); return; } if (hasFile === false) { synthStart(); apply(); return; }
+    synthStop(); audio.muted = false; const p = audio.play(); if (p) p.then(fadeIn).catch(() => { if (hasFile === false) synthStart(); else { ui(); const go = () => { removeEventListener("pointerdown", go, true); removeEventListener("keydown", go, true); play(); }; addEventListener("pointerdown", go, true); addEventListener("keydown", go, true); } }); apply(); }
+  function toggle() { if (!muted && started && !synthOn && audio.paused && !holdPause) { play(); return; } muted = !muted; if (muted) { audio.pause(); synthStop(); } else play(); apply(); }
+  function setVol(v) { vol = v; LS.set("vol", v); if (v > 0 && muted) { muted = false; play(); } apply(); }
+  function hold(on) { holdPause = on; if (on) { audio.pause(); synthStop(); } else if (started && !muted) play(); }
+  return {load, play, toggle, setVol, ui, prime, hold};
 })();
 Music.ui();
 let volT; $("#mBtn").onclick = () => { Music.toggle(); if (!fine) { const m = $("#music"); m.classList.add("showvol"); clearTimeout(volT); volT = setTimeout(() => m.classList.remove("showvol"), 3000); } };
@@ -1125,6 +1137,7 @@ function start() {
 let lenis = null;
 function initLenis() { if (lenis || reduce || !window.Lenis || !fine) return; try { lenis = new Lenis({autoRaf: true, lerp: .2, wheelMultiplier: 1.15, smoothWheel: true}); window.lenis = lenis; } catch (e) { lenis = null; } }
 function goTo(el, o = {}) { if (!el) return; if (lenis) { const off = o.center ? -(innerHeight - el.getBoundingClientRect().height) / 2 : (o.offset || 0); lenis.scrollTo(el, {offset: off, duration: 1.1}); } else el.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: o.center ? "center" : "start"}); }
+$("#goPanel").onclick = () => { location.hash = "admin"; };
 $("#goTop").onclick = () => { if (lenis) lenis.scrollTo(0, {duration: 1.4}); else scrollTo({top: 0, behavior: "smooth"}); };
 $("#logout").onclick = () => { try { sessionStorage.removeItem("sk"); } catch (e) {} document.body.style.transition = "opacity .5s"; document.body.style.opacity = "0"; setTimeout(() => location.replace(location.pathname), 500); };
 let navT = 0; addEventListener("scroll", () => { if (navT) return; navT = requestAnimationFrame(() => { navT = 0; $("#topnav").classList.toggle("on", started); }); }, {passive: true});
@@ -1158,24 +1171,26 @@ tickLock(); setInterval(tickLock, 1000);
 /* ===================== INGRESO ===================== */
 const SS = {get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }};
 async function enter(data, raw, role) {
-  SS.set("sk", toB64(raw)); SS.set("adm", role === "admin" ? "1" : "0"); render(data); Music.play();
+  SS.set("sk", toB64(raw)); SS.set("adm", role === "admin" ? "1" : "0"); $("#goPanel").classList.toggle("hidden", role !== "admin"); render(data); Music.play();
   $("#rune").classList.add("flash"); Smoke.burst(); FX.spark(innerWidth / 2, innerHeight / 2, ["#3dff9a", "#f2c45a", "#fff", "#9dffcc"], mobile ? 90 : 150, 9, .08, 90, 2.8);
   setTimeout(() => { $("#lock").classList.add("out"); start(); }, 650);
 }
 $("#lockForm").addEventListener("submit", async e => {
-  e.preventDefault(); const k = $("#key").value, msg = $("#lockMsg"), btn = $("#openBtn"); if (!k.trim()) return;
+  e.preventDefault(); const k = $("#key").value, msg = $("#lockMsg"), btn = $("#openBtn"); if (!k.trim()) return; Music.prime();
   btn.disabled = true; btn.textContent = "Abriendo..."; msg.textContent = "";
   const res = await tryUnlock(k);
   btn.disabled = false; btn.textContent = "Abrir 🎁";
   if (res && res.role === "guest" && !isOpen()) { msg.style.color = "#ffe3a3"; msg.textContent = "Tu clave es correcta, pero todavía no es la hora. Vuelve cuando el contador llegue a cero 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); return; }
   msg.style.color = "";
+  if (res && res.role === "admin") admMem = k;
   if (res) enter(res.data, res.raw, res.role);
   else { msg.textContent = "Esa no es la clave. Pídesela a quien te mandó el link 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); $("#key").select(); }
 });
-(async () => { const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined" && (isOpen() || SS.get("adm") === "1")) { try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
+(async () => { const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined" && (isOpen() || SS.get("adm") === "1")) { $("#goPanel").classList.toggle("hidden", SS.get("adm") !== "1"); try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
 if (typeof VAULT === "undefined") $("#lockMsg").textContent = "No se encontró el archivo vault.js.";
 
 /* ===================== PANEL DE DIEGO ===================== */
+let admMem = "";
 const GH = (() => { const h = location.hostname; if (h.endsWith(".github.io")) return {owner: h.split(".")[0], repo: location.pathname.split("/")[1] || h}; return {owner: "DevAvalos", repo: "Surprise"}; })();
 const API = `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/vault.js`;
 const ghHead = tok => ({Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"});
@@ -1183,10 +1198,10 @@ $("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=
 const ADM = {raw: null, pass: "", data: null, priv: {token: "", guest: ""}, dirty: false};
 async function sealPriv(pass, obj) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await kek(pass, salt), te.encode(JSON.stringify(obj))); return {salt: toB64(salt), iv: toB64(iv), ct: toB64(new Uint8Array(ct))}; }
 async function openPriv(pass, p) { const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(p.iv)}, await kek(pass, fromB64(p.salt)), fromB64(p.ct)); return JSON.parse(td.decode(pt)); }
-const showAdmin = () => { const on = location.hash === "#admin"; $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
+const showAdmin = () => { const on = location.hash === "#admin"; Music.hold(on); if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
 $("#diegoBtn").onclick = () => { location.hash = "admin"; };
 addEventListener("hashchange", showAdmin); showAdmin();
-$$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); });
+$$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); if (started && window.lenis) lenis.start(); });
 const confirmLeave = () => { const d = $("#dockSt"); d.innerHTML = "<b>Tienes cambios sin publicar.</b> Presiona Salir otra vez para salir sin guardar."; if (ADM._warned) return true; ADM._warned = true; return false; };
 $("#admEnter").onclick = async () => {
   const p = $("#admKey").value; if (!p) return; $("#admMsg").textContent = "Verificando..."; $("#admEnter").disabled = true;
@@ -1237,7 +1252,7 @@ $("#aGifts").addEventListener("dragover", e => { const p = e.target.closest(".pi
 $("#aGifts").addEventListener("dragleave", e => { const p = e.target.closest(".pic"); if (p) p.classList.remove("drag"); });
 $("#aGifts").addEventListener("drop", e => { const p = e.target.closest(".pic"); if (!p) return; e.preventDefault(); setPhoto(+p.closest(".tile").dataset.k, e.dataTransfer.files[0]); });
 const readForm = () => Object.assign(ADM.data, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || ADM.data.desde, final: $("#aFinal").value.trim(), ini: ($("#aIni").value.trim() || "Y")[0].toUpperCase(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
-$("#aPreview").onclick = () => { render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); if (!started) { $("#lock").classList.add("out"); start(); } $("#arbol").scrollIntoView(); $("#backAdm").classList.remove("hidden"); };
+$("#aPreview").onclick = () => { Music.prime(); render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); Music.play(); if (!started) { $("#lock").classList.add("out"); start(); } $("#arbol").scrollIntoView(); $("#backAdm").classList.remove("hidden"); };
 $("#backAdm").onclick = () => { $("#backAdm").classList.add("hidden"); location.hash = "admin"; };
 async function ghCheck(tok) { const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, {headers: ghHead(tok), cache: "no-store"}); if (!r.ok) return "La llave no funciona (código " + r.status + "). Revisa que marcaste el repositorio " + GH.repo + "."; const j = await r.json(); if (!j.permissions || !j.permissions.push) return "La llave no tiene permiso de escritura. En Contents elige Read and write."; return ""; }
 $("#ghConnect").onclick = async () => { const tok = $("#ghTok").value.trim(), m = $("#ghMsg"); if (!tok) return; m.style.color = "var(--muted)"; m.textContent = "Probando la llave...";
