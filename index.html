@@ -23,7 +23,6 @@ html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;touch-action
 body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text!important;user-select:text!important}
 img{-webkit-user-drag:none}
-.sec:not(#arbol){content-visibility:auto;contain-intrinsic-size:auto 900px}
 body{background:var(--bg);color:var(--cream);font:16px/1.65 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body.locked{overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -156,9 +155,9 @@ svg{display:block}
   .memstrip{display:none}
 }
 /* ---------- Ventana del regalo ---------- */
-.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:1.2rem;background:rgba(1,10,6,.86);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:1.2rem;background:rgba(1,10,6,.86);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
 .modal.on{opacity:1;visibility:visible}
-.polaroid{width:min(380px,100%);background:#fbf7ee;color:#1d1a15;padding:14px 14px 20px;border-radius:6px;box-shadow:0 40px 80px rgba(0,0,0,.6);transform:scale(.6) rotate(-8deg) translateY(60px);transition:transform .7s cubic-bezier(.3,1.5,.5,1);text-align:center;position:relative}
+.polaroid{width:min(380px,100%);background:#fbf7ee;color:#1d1a15;padding:14px 14px 20px;border-radius:6px;box-shadow:0 40px 80px rgba(0,0,0,.6);transform:scale(.6) rotate(-8deg) translateY(60px);transition:transform .42s cubic-bezier(.3,1.5,.5,1);text-align:center;position:relative}
 .modal.on .polaroid{transform:rotate(-2deg)}
 .polaroid .ph{aspect-ratio:1;border-radius:3px;overflow:hidden;background:#0b3d24;display:grid;place-items:center}
 .polaroid .ph img{width:100%;height:100%;object-fit:cover}
@@ -256,9 +255,10 @@ body.adm-open .cards,body.locked .cards{visibility:hidden}
 @keyframes hup{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-110px) scale(1.1)}}
 .ch-sp{right:6%;top:-10px;width:clamp(110px,14vw,170px);z-index:3;transform-origin:50% 0;animation:hang 5s ease-in-out infinite;will-change:transform}
 @keyframes hang{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(18px) rotate(3deg)}}
-.ch-lk{left:max(-40px,calc(50% - 620px));top:16%;filter:brightness(1.45) saturate(1.1);width:min(470px,40vw);z-index:0;opacity:.92;-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 48%,#000 52%,transparent 86%);mask:radial-gradient(ellipse 50% 50% at 50% 48%,#000 52%,transparent 86%);animation:ghost 8s ease-in-out infinite}
+.ch-lk{left:6%;top:-10px;width:clamp(170px,19vw,280px);z-index:3;opacity:1;filter:brightness(1.45) saturate(1.1);will-change:transform;-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,transparent 96%);mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,transparent 96%);animation:lokiF 6s ease-in-out infinite}
+@keyframes lokiF{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}
 @keyframes ghost{0%,100%{opacity:.8}50%{opacity:.95}}
-.ch-ap{left:50%;top:50%;width:min(980px,100%);transform:translate(-50%,-50%);z-index:0;opacity:.72;-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 50%,transparent 88%);mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 50%,transparent 88%)}
+.ch-ap{left:50%;top:50%;width:min(980px,100%);transform:translate(-50%,-60%);z-index:0;opacity:.75;will-change:transform;-webkit-mask:radial-gradient(ellipse 53% 58% at 50% 46%,#000 56%,transparent 93%);mask:radial-gradient(ellipse 53% 58% at 50% 46%,#000 56%,transparent 93%)}
 #final h3{text-shadow:0 0 30px rgba(216,40,60,.75),0 0 90px rgba(216,40,60,.45),0 4px 24px rgba(0,0,0,.8)}
 #final p{color:#e6f2ea;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .ch-gb{left:2%;bottom:0;width:clamp(150px,17vw,250px);z-index:2;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 18px rgba(170,70,255,.45))}
@@ -266,7 +266,7 @@ body.adm-open .cards,body.locked .cards{visibility:hidden}
 #tiempo .card.us{overflow:visible}
 #carta,#final{overflow:hidden}
 #carta .wrap,#final .wrap{position:relative;z-index:1}
-@media (max-width:760px){.ch-dp{width:58%;right:0}.ch-sp{width:90px;right:2%}.ch-gb{width:120px;left:-2%}.ch-lk{left:50%;transform:translateX(-50%);width:min(420px,105%);top:2%;opacity:.7}.ch-ap{width:160%;opacity:.65}}
+@media (max-width:760px){.ch-dp{width:58%;right:0}.ch-sp{width:90px;right:2%}.ch-gb{width:120px;left:-2%}.ch-lk{left:2%;width:100px;top:-6px}.ch-ap{width:160%;opacity:.65}}
 /* ---------- Navegación ---------- */
 .topnav{position:fixed;left:max(1rem,env(safe-area-inset-left));top:max(1rem,env(safe-area-inset-top));z-index:56;display:flex;gap:.4rem;opacity:0;transform:translateY(-10px);transition:opacity .4s,transform .4s;pointer-events:none}
 .topnav.on{opacity:1;transform:none;pointer-events:auto}
@@ -482,7 +482,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
             <path d="M100 172S8 118 8 58C8 26 32 6 60 6c18 0 32 10 40 25C108 16 122 6 140 6c28 0 52 20 52 52 0 60-92 114-92 114z" fill="url(#hg)"/>
             <path d="M48 30c-12 4-20 16-20 30" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="7" stroke-linecap="round"/>
             <g transform="translate(118 -34) rotate(18)"><path d="M6 46C14 18 34 2 62 0c-4 18 2 34 14 46z" fill="#d8283c"/><path d="M62 0c10 6 16 18 14 30" fill="none" stroke="#b01a2c" stroke-width="3"/><rect x="0" y="40" width="82" height="16" rx="8" fill="#fbf6ea"/><circle cx="78" cy="32" r="9" fill="#fbf6ea"/></g></svg>
-          <span class="ini" id="ini">D<i>&amp;</i>B</span></div>
+          <span class="ini" id="ini">D<i>&amp;</i>Y</span></div>
         <div class="usr"><small>Juntos desde</small><h4 id="sinceTxt"></h4><div class="digits" id="together"></div>
           <div class="stats"><div><b id="stM">0</b><span>meses</span></div><div><b id="stW">0</b><span>semanas</span></div><div><b id="stH">0</b><span>horas</span></div></div>
           <p class="next" id="nextTxt"></p></div>
@@ -571,6 +571,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
       <div class="g2">
         <label class="af">Su nombre (como la llamas)<input id="aPara"></label>
         <label class="af">Tu nombre<input id="aDe"></label>
+        <label class="af">Inicial de ella en el corazón<input id="aIni" maxlength="1" placeholder="Y"></label>
         <label class="af">Juntos desde<input id="aDesde" type="date"></label>
         <label class="af">Frase final<input id="aFinal"></label>
       </div>
@@ -831,7 +832,7 @@ function giftOpened(k, x, y) {
     $("#modal").classList.add("on"); $("#mClose").focus({preventScroll: true});
     const first = !openedSet.has(k); openedSet.add(k); updOpened(); unlockMem(k);
     if (first && openedSet.size === DATA.gifts.length) setTimeout(() => { for (let i = 0; i < 4; i++) setTimeout(() => FX.firework(), i * 350); }, 600);
-  }, 550);
+  }, 260);
 }
 $("#gifts").addEventListener("click", e => {
   const b = e.target.closest(".gift"); if (!b) return; const r = b.getBoundingClientRect();
@@ -991,7 +992,7 @@ async function initTree3D() {
     const sp = Math.max(0, (grow - .6) / .4); star.position.y = STAR_Y + (1 - ease(sp)) * 3; star.scale.setScalar(Math.max(.001, ease(sp))); glow.material.opacity = ease(sp) * (.85 + .15 * Math.sin(now / 300)); star.rotation.y = Math.sin(now / 1600) * .55; glow.position.y = star.position.y;
     if (!drag) { vel *= .94; tree.rotation.y += vel + (now - lastInteract > 2500 ? dt * .18 : 0); }
     gifts.forEach((o, i) => { const dp = Math.max(0, Math.min(1, (grow - .55 - i * .06) / .35)); o.g.position.y = (1 - back(dp)) * 2.5; o.g.visible = dp > 0;
-      o.open += (o.target - o.open) * Math.min(1, dt * 7); o.pivot.rotation.x = -o.open * 1.9; o.pivot.position.y = o.h + o.open * .12;
+      o.open += (o.target - o.open) * Math.min(1, dt * 13); o.pivot.rotation.x = -o.open * 1.9; o.pivot.position.y = o.h + o.open * .12;
       o.liftT = hover === i && !o.done ? 1 : 0; o.lift += (o.liftT - o.lift) * Math.min(1, dt * 14);
       const hlOn = o.hl > now; o.outline.material.opacity = hlOn ? .5 + .3 * Math.sin(now / 110) : o.lift * .3; o.num.position.y = o.h + .6 + Math.sin(now / 400 + i) * .05 + (hlOn ? .12 : 0); o.num.scale.setScalar(hlOn ? .52 : .42);
       const wig = !o.done && !reduce ? Math.max(0, Math.sin(now / 260 + i * 1.7)) * (Math.sin(now / 1900 + i) > .85 ? .06 : 0) : 0; o.g.children[0].parent.rotation.z = wig; o.g.position.y += o.lift * .12; });
@@ -1064,7 +1065,7 @@ let started = false;
 function render(data) {
   data.letter = cleanLetter(data); DATA = data; openedSet = new Set();
   $("#heroLove").textContent = data.love || "mi amor"; $("#heroSub").innerHTML = `${esc(data.sub)}<br><b>Para ${esc(data.para)}</b>, de ${esc(data.de)} 💚`;
-  $("#cartaPara").textContent = data.para; $("#ini").innerHTML = `${esc((data.de || "D")[0].toUpperCase())}<i>&amp;</i>${esc((data.para || "B")[0].toUpperCase())}`; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor por ${data.de} para ${data.para} · Navidad 2026`;
+  $("#cartaPara").textContent = data.para; $("#ini").innerHTML = `${esc((data.de || "D")[0].toUpperCase())}<i>&amp;</i>${esc((data.ini || "Y")[0].toUpperCase())}`; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor por ${data.de} para ${data.para} · Navidad 2026`;
   const d = new Date(data.desde + "T12:00:00"); $("#sinceTxt").textContent = d.toLocaleDateString("es-PE", {day: "numeric", month: "long", year: "numeric"});
   typed = false; $("#letterTxt").textContent = ""; $("#letter").classList.remove("on", "end", "out"); $("#env").classList.remove("open", "sent"); $("#envTap").textContent = "Toca para abrir"; letterBusy = false;
   if (T3) T3.setGifts(data.gifts); else renderGifts(); renderMem(); renderFilm(); renderChars(); Music.load(data.music || 0); updOpened(); tickCounts();
@@ -1154,7 +1155,7 @@ function ghState() { const ok = !!ADM.priv.token; $("#ghChip").textContent = ok 
 function keyState() { const g = $("#aGuest").value.trim() || ADM.priv.guest; $("#curKey").textContent = ADM.priv.guest || "sin definir (escribe una abajo)";
   $("#aWa").style.display = g ? "" : "none"; $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa de navidad 🎄\nentra aqui: ${location.origin + location.pathname}\ntu clave secreta es: ${g}`); }
 function fillAdmin() {
-  const d = ADM.data; $("#aPara").value = d.para; $("#aDe").value = d.de; $("#aDesde").value = d.desde; $("#aFinal").value = d.final; $("#aSub").value = d.sub; $("#aLetter").value = d.letter;
+  const d = ADM.data; $("#aPara").value = d.para; $("#aDe").value = d.de; $("#aDesde").value = d.desde; $("#aFinal").value = d.final; $("#aIni").value = d.ini || "Y"; $("#aSub").value = d.sub; $("#aLetter").value = d.letter;
   renderTiles(); ghState(); keyState(); renderFilmAdm(); renderCharsAdm(); musState(); if (ADM.data.music) $("#musPrev").src = "musica.mp3?v=" + ADM.data.music;
 }
 function renderTiles() {
@@ -1165,7 +1166,7 @@ function renderTiles() {
 }
 const mark = () => { ADM.dirty = true; ADM._warned = false; $("#dockSt").innerHTML = "<b>Tienes cambios sin publicar.</b>"; };
 $("#aGifts").addEventListener("input", e => { const inp = e.target.closest("[data-f]"); if (!inp) return; ADM.data.gifts[+inp.closest(".tile").dataset.k][inp.dataset.f] = inp.value; mark(); });
-["aPara", "aDe", "aDesde", "aFinal", "aSub", "aLetter"].forEach(id => $("#" + id).addEventListener("input", mark));
+["aPara", "aDe", "aIni", "aDesde", "aFinal", "aSub", "aLetter"].forEach(id => $("#" + id).addEventListener("input", mark));
 $("#aGuest").addEventListener("input", () => { keyState(); mark(); });
 $("#aLetterSug").onclick = () => { $("#aLetter").value = SUG_LETTER.replace(/Diego$/, $("#aDe").value.trim() || "Diego").replace("Mi Beba", "Mi " + ($("#aPara").value.trim() || "Beba")); mark(); };
 function renderCharsAdm() { const c = ADM.data.chars || {}; $("#aChars").innerHTML = CHARS.map(([k, label]) => `<div class="tile" data-ck="${k}"><label class="pic" style="background:#03140d">${c[k] ? `<img src="${c[k]}" alt="" style="object-fit:contain"><span class="ov">Cambiar</span>` : "📷<br>Elegir imagen"}<input type="file" accept="image/*" hidden></label>${c[k] ? `<button class="del" type="button" data-cdel style="position:relative;justify-self:end;margin:-2.2rem .5rem 0 0">×</button>` : ""}<div class="tx"><p style="font-size:.78rem;color:var(--muted)">${label}</p></div></div>`).join(""); }
@@ -1189,7 +1190,7 @@ $("#aGifts").addEventListener("click", e => { if (!e.target.closest(".del")) ret
 $("#aGifts").addEventListener("dragover", e => { const p = e.target.closest(".pic"); if (p) { e.preventDefault(); p.classList.add("drag"); } });
 $("#aGifts").addEventListener("dragleave", e => { const p = e.target.closest(".pic"); if (p) p.classList.remove("drag"); });
 $("#aGifts").addEventListener("drop", e => { const p = e.target.closest(".pic"); if (!p) return; e.preventDefault(); setPhoto(+p.closest(".tile").dataset.k, e.dataTransfer.files[0]); });
-const readForm = () => Object.assign(ADM.data, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || ADM.data.desde, final: $("#aFinal").value.trim(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
+const readForm = () => Object.assign(ADM.data, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || ADM.data.desde, final: $("#aFinal").value.trim(), ini: ($("#aIni").value.trim() || "Y")[0].toUpperCase(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
 $("#aPreview").onclick = () => { render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); if (!started) { $("#lock").classList.add("out"); start(); } $("#arbol").scrollIntoView(); $("#backAdm").classList.remove("hidden"); };
 $("#backAdm").onclick = () => { $("#backAdm").classList.add("hidden"); location.hash = "admin"; };
 async function ghCheck(tok) { const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, {headers: ghHead(tok), cache: "no-store"}); if (!r.ok) return "La llave no funciona (código " + r.status + "). Revisa que marcaste el repositorio " + GH.repo + "."; const j = await r.json(); if (!j.permissions || !j.permissions.push) return "La llave no tiene permiso de escritura. En Contents elige Read and write."; return ""; }
