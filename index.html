@@ -59,6 +59,18 @@ svg{display:block}
 .shake{animation:shake .5s}
 @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 
+.lcount{display:grid;gap:.6rem;justify-items:center;width:100%}
+.lcount small{font-family:var(--serif);letter-spacing:.28em;font-size:.7rem;color:var(--gold);text-transform:uppercase}
+.ld{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;width:100%}
+.ld div{background:rgba(2,20,12,.65);border:1px solid rgba(61,255,154,.25);border-radius:14px;padding:.7rem .2rem;box-shadow:inset 0 0 20px rgba(61,255,154,.06)}
+.ld b{display:block;font-family:var(--serif);font-size:clamp(1.5rem,6vw,2.1rem);line-height:1;color:#fff7df;font-variant-numeric:tabular-nums;text-shadow:0 0 16px rgba(242,196,90,.35)}
+.ld span{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ld b.tick{animation:tick .45s ease}
+@keyframes tick{0%{transform:translateY(-6px);opacity:.4}100%{transform:none;opacity:1}}
+.xmas{display:grid;justify-items:center;gap:.3rem}
+.xmas span{font-family:var(--serif);font-weight:900;font-size:clamp(2rem,9vw,3rem);line-height:1;background:linear-gradient(100deg,#b8862f,#f2c45a 35%,#fff 50%,#f2c45a 65%,#b8862f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.4s ease-in-out infinite,pop .9s cubic-bezier(.2,1.5,.4,1)}
+.xmas small{color:#9dffcc;font-size:.92rem}
+@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
 /* ---------- Guirnalda y bastones ---------- */
 .top{position:absolute;inset:0 0 auto;height:200px;pointer-events:none;z-index:2}
 .garland{position:absolute;left:0;right:0;top:0;width:100%;height:110px}
@@ -70,7 +82,14 @@ svg{display:block}
 /* ---------- Inicio ---------- */
 .hero{position:relative;min-height:100svh;display:grid;place-items:center;text-align:center;padding:9rem 0 5rem;overflow:hidden}
 .hero .kick{font-family:var(--serif);letter-spacing:.35em;font-size:clamp(.72rem,2.4vw,.9rem);color:var(--gold);text-transform:uppercase}
-.hero h2{font-family:var(--serif);font-weight:900;font-size:clamp(2.7rem,11vw,8rem);line-height:.95;letter-spacing:.02em;margin:1rem 0 .2rem;background:linear-gradient(180deg,#fff7df 0%,#f2c45a 55%,#b8862f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(242,196,90,.25))}
+.hero h2{font-family:var(--serif);font-weight:900;font-size:clamp(2.7rem,11vw,8rem);line-height:.95;letter-spacing:.02em;margin:1rem 0 .2rem;perspective:900px;transition:filter 1s}
+.hero h2.glow{filter:drop-shadow(0 6px 30px rgba(242,196,90,.3))}
+.hero h2 .mask{overflow:visible;perspective:700px}
+.hero h2 .c{color:transparent;background:linear-gradient(100deg,#b8862f 0%,#f2c45a 30%,#fff7df 45%,#ffffff 50%,#fff7df 55%,#f2c45a 70%,#b8862f 100%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;opacity:0;transform:translate3d(0,-1.4em,0) rotateX(-100deg) rotateZ(var(--rz,8deg)) scale(1.5);filter:blur(10px);transform-origin:50% 100%;transition:none}
+.hero.show h2 .c{animation:goldIn 1.15s cubic-bezier(.2,1.3,.35,1) forwards,shine 1.6s ease-in-out forwards;animation-delay:calc(var(--i) * 70ms + 200ms),calc(var(--i) * 70ms + 1300ms)}
+.hero h2.loop .c{animation:shine 2.2s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms + 4s);opacity:1;transform:none;filter:none}
+@keyframes goldIn{0%{opacity:0;transform:translate3d(0,-1.4em,0) rotateX(-100deg) rotateZ(var(--rz,8deg)) scale(1.5);filter:blur(10px)}55%{opacity:1;filter:blur(0)}75%{transform:translate3d(0,.08em,0) rotateX(12deg) scale(.96)}100%{opacity:1;transform:none;filter:none}}
+@keyframes shine{0%{background-position:100% 0}100%{background-position:0 0}}
 .hero .love{font-family:var(--script);font-size:clamp(3rem,12vw,7.5rem);line-height:1;color:#9dffcc;text-shadow:0 0 30px rgba(61,255,154,.6),0 0 80px rgba(61,255,154,.35)}
 .hero .sub{margin-top:1.6rem;color:var(--muted);font-size:clamp(1rem,2.6vw,1.15rem)}
 .hero .sub b{color:var(--cream)}
@@ -78,6 +97,7 @@ svg{display:block}
 .c{display:inline-block;transform:translateY(115%) rotate(14deg) skewX(-6deg);opacity:0;filter:blur(6px);transition:transform 1.1s cubic-bezier(.2,.9,.2,1),opacity .8s,filter .8s;transition-delay:calc(var(--i)*45ms + var(--d,0ms))}
 .mask{display:inline-block;overflow:hidden;padding:.08em .04em .14em;vertical-align:top}
 .show .c{transform:none;opacity:1;filter:none}
+.hero h2 .c{--rz:0deg}
 .scroll{position:absolute;left:50%;bottom:1.6rem;transform:translateX(-50%);display:grid;justify-items:center;gap:.4rem;font-size:.72rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted)}
 .scroll i{width:2px;height:42px;background:linear-gradient(var(--glow),transparent);animation:drop 1.8s ease-in-out infinite;transform-origin:top}
 @keyframes drop{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
@@ -305,7 +325,9 @@ body.adm-open .topnav{visibility:hidden}
 .film.r .reel{animation-duration:calc(var(--dur,60s) * 1.15)}
 .reel img{display:block;width:100%;height:auto;border-radius:3px;background:#151917}
 @keyframes rollDown{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(0,0,0)}}
-body.has-film .film{display:block}
+body.has-film .film{display:block;transform:translate3d(0,-105%,0);transition:transform 1.3s cubic-bezier(.7,0,.2,1)}
+body.has-film.film-in .film{transform:none}
+body.has-film .film.r{transition-delay:.25s}
 body.adm-open .reel,body.adm-open .hfilm .reel{animation-play-state:paused}
 .cinta{display:none;padding-bottom:1rem}
 body.has-film-m .cinta{display:block}
@@ -427,14 +449,16 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
         <path d="M100 44l3.5 7.5 8 .9-6 5.5 1.7 8L100 61.8 92.8 66l1.7-8-6-5.5 8-.9z" fill="#f2c45a"/>
       </svg>
     </div>
-    <h1>Un regalo te espera</h1>
-    <p>Escribe la clave secreta para abrirlo.</p>
+    <h1 id="lockTitle">Un regalo te espera</h1>
+    <div class="lcount" id="lcount" aria-live="polite"><small>Se abre en Navidad</small><div class="ld" id="ld"></div></div>
+    <div class="xmas hidden" id="xmasNow"><span>¡Feliz Navidad!</span><small>Ya puedes abrir tu regalo</small></div>
+    <p id="lockHint">Escribe la clave secreta para abrirlo.</p>
     <div class="keyrow">
       <input id="key" type="password" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave" required>
       <button class="btn btn-g" type="submit" id="openBtn">Abrir 🎁</button>
     </div>
     <div class="msg" id="lockMsg" role="status"></div>
-    <button type="button" class="diego" id="diegoBtn"><span>✦</span> Solo para Diego</button>
+    <button type="button" class="diego" id="diegoBtn"><span>✦</span> Panel</button>
   </form>
 </section>
 
@@ -573,6 +597,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
         <label class="af">Tu nombre<input id="aDe"></label>
         <label class="af">Inicial de ella en el corazón<input id="aIni" maxlength="1" placeholder="Y"></label>
         <label class="af">Juntos desde<input id="aDesde" type="date"></label>
+        <label class="af">Su clave funciona desde<input id="aOpen" type="datetime-local"></label>
         <label class="af">Frase final<input id="aFinal"></label>
       </div>
       <label class="af">Frase debajo del título<input id="aSub"></label>
@@ -1064,8 +1089,8 @@ const cleanLetter = d => { let s = d.letter || ""; if (/blanco del Madrid/.test(
 let started = false;
 function render(data) {
   data.letter = cleanLetter(data); DATA = data; openedSet = new Set();
-  $("#heroLove").textContent = data.love || "mi amor"; $("#heroSub").innerHTML = `${esc(data.sub)}<br><b>Para ${esc(data.para)}</b>, de ${esc(data.de)} 💚`;
-  $("#cartaPara").textContent = data.para; $("#ini").innerHTML = `${esc((data.de || "D")[0].toUpperCase())}<i>&amp;</i>${esc((data.ini || "Y")[0].toUpperCase())}`; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor por ${data.de} para ${data.para} · Navidad 2026`;
+  $("#heroLove").textContent = data.love || "mi amor"; $("#heroSub").innerHTML = `${esc(data.sub)}<br><b>Para mi ${esc(data.para)}</b> 💚`;
+  $("#cartaPara").textContent = data.para; $("#ini").innerHTML = `${esc((data.de || "D")[0].toUpperCase())}<i>&amp;</i>${esc((data.ini || "Y")[0].toUpperCase())}`; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor para mi ${data.para} · Navidad 2026`;
   const d = new Date(data.desde + "T12:00:00"); $("#sinceTxt").textContent = d.toLocaleDateString("es-PE", {day: "numeric", month: "long", year: "numeric"});
   typed = false; $("#letterTxt").textContent = ""; $("#letter").classList.remove("on", "end", "out"); $("#env").classList.remove("open", "sent"); $("#envTap").textContent = "Toca para abrir"; letterBusy = false;
   if (T3) T3.setGifts(data.gifts); else renderGifts(); renderMem(); renderFilm(); renderChars(); Music.load(data.music || 0); updOpened(); tickCounts();
@@ -1077,6 +1102,7 @@ function start() {
   initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
   $("#app").classList.remove("hidden"); $("#app").removeAttribute("aria-hidden"); document.body.classList.remove("locked"); $("#music").classList.remove("hide"); $("#topnav").classList.remove("hidden"); requestAnimationFrame(() => $("#topnav").classList.add("on")); if (window.Lenis) initLenis(); else addEventListener("load", initLenis);
   requestAnimationFrame(() => requestAnimationFrame(() => $("#hero").classList.add("show")));
+  setTimeout(() => { $("#hero h2").classList.add("glow"); document.body.classList.add("film-in"); }, 2300); setTimeout(() => $("#hero h2").classList.add("loop"), 3200);
   setInterval(tickCounts, 1000);
   const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add("in"); io.unobserve(en.target); }), {threshold: .15});
   $$(".rv").forEach((r, i) => { r.style.transitionDelay = (i % 3) * 90 + "ms"; io.observe(r); });
@@ -1111,10 +1137,28 @@ addEventListener("dragstart", e => { if (!e.target.closest("#aGifts")) e.prevent
 document.addEventListener("gesturestart", e => e.preventDefault());
 addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
 
+/* ===================== CONTADOR PARA ABRIR ===================== */
+let clockOff = 0, opened = false;
+const unlockAt = () => new Date((typeof VAULT !== "undefined" && VAULT.unlockAt) || "2026-12-25T00:00:00-05:00").getTime();
+const nowT = () => Date.now() + clockOff;
+const isOpen = () => nowT() >= unlockAt();
+fetch(location.pathname + "?t=" + Date.now(), {method: "HEAD", cache: "no-store"}).then(r => { const d = Date.parse(r.headers.get("date")); if (d) clockOff = d - Date.now(); }).catch(() => {});
+let lastLd = "";
+function tickLock() {
+  const left = Math.max(0, unlockAt() - nowT()) / 1000;
+  if (left <= 0) { if (!opened) { opened = true; $("#lcount").classList.add("hidden"); $("#xmasNow").classList.remove("hidden"); $("#lockHint").textContent = "Escribe tu clave secreta"; if (!document.body.classList.contains("locked")) return; for (let i = 0; i < 5; i++) setTimeout(() => FX.firework(), 300 + i * 380); Smoke.burst(); } return; }
+  if (opened) { opened = false; $("#lcount").classList.remove("hidden"); $("#xmasNow").classList.add("hidden"); }
+  const v = [Math.floor(left / 86400), Math.floor(left % 86400 / 3600), Math.floor(left % 3600 / 60), Math.floor(left % 60)], L = ["días", "horas", "min", "seg"];
+  if (!lastLd) $("#ld").innerHTML = v.map((x, i) => `<div><b>${String(x).padStart(2, "0")}</b><span>${L[i]}</span></div>`).join("");
+  else $$("#ld b").forEach((b, i) => { const s = String(v[i]).padStart(2, "0"); if (b.textContent !== s) { b.textContent = s; b.classList.remove("tick"); void b.offsetWidth; b.classList.add("tick"); } });
+  lastLd = v.join(); $("#lockHint").textContent = "Tu clave solo funcionará cuando el contador llegue a cero.";
+}
+tickLock(); setInterval(tickLock, 1000);
+
 /* ===================== INGRESO ===================== */
 const SS = {get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }};
-async function enter(data, raw) {
-  SS.set("sk", toB64(raw)); render(data); Music.play();
+async function enter(data, raw, role) {
+  SS.set("sk", toB64(raw)); SS.set("adm", role === "admin" ? "1" : "0"); render(data); Music.play();
   $("#rune").classList.add("flash"); Smoke.burst(); FX.spark(innerWidth / 2, innerHeight / 2, ["#3dff9a", "#f2c45a", "#fff", "#9dffcc"], mobile ? 90 : 150, 9, .08, 90, 2.8);
   setTimeout(() => { $("#lock").classList.add("out"); start(); }, 650);
 }
@@ -1123,10 +1167,12 @@ $("#lockForm").addEventListener("submit", async e => {
   btn.disabled = true; btn.textContent = "Abriendo..."; msg.textContent = "";
   const res = await tryUnlock(k);
   btn.disabled = false; btn.textContent = "Abrir 🎁";
-  if (res) enter(res.data, res.raw);
+  if (res && res.role === "guest" && !isOpen()) { msg.style.color = "#ffe3a3"; msg.textContent = "Tu clave es correcta, pero todavía no es la hora. Vuelve cuando el contador llegue a cero 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); return; }
+  msg.style.color = "";
+  if (res) enter(res.data, res.raw, res.role);
   else { msg.textContent = "Esa no es la clave. Pídesela a quien te mandó el link 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); $("#key").select(); }
 });
-(async () => { const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined") { try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
+(async () => { const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined" && (isOpen() || SS.get("adm") === "1")) { try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
 if (typeof VAULT === "undefined") $("#lockMsg").textContent = "No se encontró el archivo vault.js.";
 
 /* ===================== PANEL DE DIEGO ===================== */
@@ -1155,7 +1201,7 @@ function ghState() { const ok = !!ADM.priv.token; $("#ghChip").textContent = ok 
 function keyState() { const g = $("#aGuest").value.trim() || ADM.priv.guest; $("#curKey").textContent = ADM.priv.guest || "sin definir (escribe una abajo)";
   $("#aWa").style.display = g ? "" : "none"; $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa de navidad 🎄\nentra aqui: ${location.origin + location.pathname}\ntu clave secreta es: ${g}`); }
 function fillAdmin() {
-  const d = ADM.data; $("#aPara").value = d.para; $("#aDe").value = d.de; $("#aDesde").value = d.desde; $("#aFinal").value = d.final; $("#aIni").value = d.ini || "Y"; $("#aSub").value = d.sub; $("#aLetter").value = d.letter;
+  const d = ADM.data; $("#aPara").value = d.para; $("#aDe").value = d.de; $("#aDesde").value = d.desde; $("#aFinal").value = d.final; { const u = new Date(unlockAt() - 5 * 3600000); $("#aOpen").value = u.toISOString().slice(0, 16); } $("#aIni").value = d.ini || "Y"; $("#aSub").value = d.sub; $("#aLetter").value = d.letter;
   renderTiles(); ghState(); keyState(); renderFilmAdm(); renderCharsAdm(); musState(); if (ADM.data.music) $("#musPrev").src = "musica.mp3?v=" + ADM.data.music;
 }
 function renderTiles() {
@@ -1166,7 +1212,7 @@ function renderTiles() {
 }
 const mark = () => { ADM.dirty = true; ADM._warned = false; $("#dockSt").innerHTML = "<b>Tienes cambios sin publicar.</b>"; };
 $("#aGifts").addEventListener("input", e => { const inp = e.target.closest("[data-f]"); if (!inp) return; ADM.data.gifts[+inp.closest(".tile").dataset.k][inp.dataset.f] = inp.value; mark(); });
-["aPara", "aDe", "aIni", "aDesde", "aFinal", "aSub", "aLetter"].forEach(id => $("#" + id).addEventListener("input", mark));
+["aPara", "aDe", "aIni", "aOpen", "aDesde", "aFinal", "aSub", "aLetter"].forEach(id => $("#" + id).addEventListener("input", mark));
 $("#aGuest").addEventListener("input", () => { keyState(); mark(); });
 $("#aLetterSug").onclick = () => { $("#aLetter").value = SUG_LETTER.replace(/Diego$/, $("#aDe").value.trim() || "Diego").replace("Mi Beba", "Mi " + ($("#aPara").value.trim() || "Beba")); mark(); };
 function renderCharsAdm() { const c = ADM.data.chars || {}; $("#aChars").innerHTML = CHARS.map(([k, label]) => `<div class="tile" data-ck="${k}"><label class="pic" style="background:#03140d">${c[k] ? `<img src="${c[k]}" alt="" style="object-fit:contain"><span class="ov">Cambiar</span>` : "📷<br>Elegir imagen"}<input type="file" accept="image/*" hidden></label>${c[k] ? `<button class="del" type="button" data-cdel style="position:relative;justify-self:end;margin:-2.2rem .5rem 0 0">×</button>` : ""}<div class="tx"><p style="font-size:.78rem;color:var(--muted)">${label}</p></div></div>`).join(""); }
@@ -1215,7 +1261,8 @@ $("#aSave").onclick = async () => {
     musState();
     const data = await sealData(ADM.raw, readForm());
     const priv = {token: ADM.priv.token, guest};
-    const vault = {v: 1, data, guest: guestNew ? await wrap(ADM.raw, guestNew) : VAULT.guest, admin: adminNew ? await wrap(ADM.raw, adminNew) : VAULT.admin, priv: await sealPriv(admin, priv)};
+    const ua = $("#aOpen").value ? $("#aOpen").value + ":00-05:00" : (VAULT.unlockAt || "2026-12-25T00:00:00-05:00");
+    const vault = {v: 1, unlockAt: ua, data, guest: guestNew ? await wrap(ADM.raw, guestNew) : VAULT.guest, admin: adminNew ? await wrap(ADM.raw, adminNew) : VAULT.admin, priv: await sealPriv(admin, priv)};
     const text = "window.VAULT=" + JSON.stringify(vault) + ";\n"; bar.style.width = "25%"; step(1);
     const h = ghHead(ADM.priv.token); let sha;
     const g = await fetch(API + "?ref=main&t=" + Date.now(), {headers: h, cache: "no-store"}); if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("GitHub respondió " + g.status + " al leer.");
