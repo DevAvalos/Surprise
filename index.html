@@ -1108,12 +1108,14 @@ function render(data) {
   if (T3) T3.setGifts(data.gifts); else renderGifts(); renderMem(); renderFilm(); renderChars(); Music.load(data.music || 0); updOpened(); tickCounts();
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+try { history.scrollRestoration = "manual"; } catch (e) {}
+const toTop = () => { if (window.lenis) lenis.scrollTo(0, {immediate: true, force: true}); scrollTo(0, 0); };
 function start() {
   if (started) return; started = true;
   $$("[data-split]").forEach(split); buildTop();
   initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
   $("#app").classList.remove("hidden"); $("#app").removeAttribute("aria-hidden"); document.body.classList.remove("locked"); $("#music").classList.remove("hide"); $("#topnav").classList.remove("hidden"); requestAnimationFrame(() => $("#topnav").classList.add("on")); if (window.Lenis) initLenis(); else addEventListener("load", initLenis);
-  requestAnimationFrame(() => requestAnimationFrame(() => $("#hero").classList.add("show")));
+  toTop(); requestAnimationFrame(() => requestAnimationFrame(() => { toTop(); $("#hero").classList.add("show"); }));
   setTimeout(() => { $("#hero h2").classList.add("glow"); document.body.classList.add("film-in"); }, 2300); setTimeout(() => $("#hero h2").classList.add("loop"), 3200);
   setInterval(tickCounts, 1000);
   const io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; en.target.classList.add("in"); io.unobserve(en.target); }), {threshold: .15});
@@ -1252,7 +1254,7 @@ $("#aGifts").addEventListener("dragover", e => { const p = e.target.closest(".pi
 $("#aGifts").addEventListener("dragleave", e => { const p = e.target.closest(".pic"); if (p) p.classList.remove("drag"); });
 $("#aGifts").addEventListener("drop", e => { const p = e.target.closest(".pic"); if (!p) return; e.preventDefault(); setPhoto(+p.closest(".tile").dataset.k, e.dataTransfer.files[0]); });
 const readForm = () => Object.assign(ADM.data, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || ADM.data.desde, final: $("#aFinal").value.trim(), ini: ($("#aIni").value.trim() || "Y")[0].toUpperCase(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
-$("#aPreview").onclick = () => { Music.prime(); render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); Music.play(); if (!started) { $("#lock").classList.add("out"); start(); } $("#arbol").scrollIntoView(); $("#backAdm").classList.remove("hidden"); };
+$("#aPreview").onclick = () => { Music.prime(); render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); Music.play(); if (!started) { $("#lock").classList.add("out"); start(); } toTop(); $("#backAdm").classList.remove("hidden"); };
 $("#backAdm").onclick = () => { $("#backAdm").classList.add("hidden"); location.hash = "admin"; };
 async function ghCheck(tok) { const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, {headers: ghHead(tok), cache: "no-store"}); if (!r.ok) return "La llave no funciona (código " + r.status + "). Revisa que marcaste el repositorio " + GH.repo + "."; const j = await r.json(); if (!j.permissions || !j.permissions.push) return "La llave no tiene permiso de escritura. En Contents elige Read and write."; return ""; }
 $("#ghConnect").onclick = async () => { const tok = $("#ghTok").value.trim(), m = $("#ghMsg"); if (!tok) return; m.style.color = "var(--muted)"; m.textContent = "Probando la llave...";
