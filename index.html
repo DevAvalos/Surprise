@@ -91,10 +91,10 @@ svg{display:block}
 .hero h2{font-family:var(--serif);font-weight:900;font-size:clamp(2.7rem,11vw,8rem);line-height:.95;letter-spacing:.02em;margin:1rem 0 .2rem;perspective:900px;transition:filter 1s}
 .hero h2.glow{filter:drop-shadow(0 6px 30px rgba(242,196,90,.3))}
 .hero h2 .mask{overflow:visible;perspective:700px}
-.hero h2 .c{color:transparent;background:linear-gradient(100deg,#b8862f 0%,#f2c45a 30%,#fff7df 45%,#ffffff 50%,#fff7df 55%,#f2c45a 70%,#b8862f 100%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;opacity:0;transform:translate3d(0,-1.4em,0) rotateX(-100deg) rotateZ(var(--rz,8deg)) scale(1.5);filter:blur(10px);transform-origin:50% 100%;transition:none}
+.hero h2 .c{color:transparent;background:linear-gradient(100deg,#b8862f 0%,#f2c45a 30%,#fff7df 45%,#ffffff 50%,#fff7df 55%,#f2c45a 70%,#b8862f 100%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;opacity:0;transform:translate3d(0,-1.4em,0) rotateX(-100deg) rotateZ(var(--rz,8deg)) scale(1.5);will-change:transform,opacity;transform-origin:50% 100%;transition:none}
 .hero.show h2 .c{animation:goldIn 1.15s cubic-bezier(.2,1.3,.35,1) forwards,shine 1.6s ease-in-out forwards;animation-delay:calc(var(--i) * 70ms + 200ms),calc(var(--i) * 70ms + 1300ms)}
 .hero h2.loop .c{animation:shine 2.2s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms + 4s);opacity:1;transform:none;filter:none}
-@keyframes goldIn{0%{opacity:0;transform:translate3d(0,-1.4em,0) rotateX(-100deg) rotateZ(var(--rz,8deg)) scale(1.5);filter:blur(10px)}55%{opacity:1;filter:blur(0)}75%{transform:translate3d(0,.08em,0) rotateX(12deg) scale(.96)}100%{opacity:1;transform:none;filter:none}}
+@keyframes goldIn{0%{opacity:0;transform:translate3d(0,-1.4em,0) rotateX(-100deg) rotateZ(var(--rz,8deg)) scale(1.5)}55%{opacity:1}75%{transform:translate3d(0,.08em,0) rotateX(12deg) scale(.96)}100%{opacity:1;transform:none}}
 @keyframes shine{0%{background-position:100% 0}100%{background-position:0 0}}
 .hero .love{font-family:var(--script);font-size:clamp(3rem,12vw,7.5rem);line-height:1;color:#9dffcc;text-shadow:0 0 30px rgba(61,255,154,.6),0 0 80px rgba(61,255,154,.35)}
 .hero .sub{margin-top:1.6rem;color:var(--muted);font-size:clamp(1rem,2.6vw,1.15rem)}
@@ -510,8 +510,8 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
     </div>
   </section>
 
-  <section class="sec cinta" id="cinta" aria-label="Nuestros recuerdos">
-    <div class="wrap"><div class="title rv"><small>Nuestros recuerdos</small><h3>Cada <em>momento</em></h3></div></div>
+  <section class="sec cinta" id="cinta" aria-label="Parejas de película">
+    <div class="wrap"><div class="title rv"><small>Parejas de película</small><h3>Somos de <em>película</em></h3><p>Como todas estas historias, la nuestra también merece pantalla grande.</p></div></div>
     <div class="hfilm" id="hfilm"><div class="reel"></div></div>
   </section>
   <section class="sec" id="tiempo">
@@ -522,7 +522,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
           <svg viewBox="0 0 200 180"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a6e"/><stop offset=".55" stop-color="#d8283c"/><stop offset="1" stop-color="#8a1022"/></linearGradient></defs>
             <path d="M100 172S8 118 8 58C8 26 32 6 60 6c18 0 32 10 40 25C108 16 122 6 140 6c28 0 52 20 52 52 0 60-92 114-92 114z" fill="url(#hg)"/>
             <path d="M48 30c-12 4-20 16-20 30" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="7" stroke-linecap="round"/>
-            <g transform="translate(118 -34) rotate(18)"><path d="M6 46C14 18 34 2 62 0c-4 18 2 34 14 46z" fill="#d8283c"/><path d="M62 0c10 6 16 18 14 30" fill="none" stroke="#b01a2c" stroke-width="3"/><rect x="0" y="40" width="82" height="16" rx="8" fill="#fbf6ea"/><circle cx="78" cy="32" r="9" fill="#fbf6ea"/></g></svg>
+            <g transform="translate(2 -22) rotate(-16 50 40)"><path d="M10 48C18 22 44 2 82 -6c-8 18-2 38 12 54z" transform="translate(100 0) scale(-1 1)" fill="#d8283c"/><path d="M14 50c6-18 22-34 42-44" fill="none" stroke="#b01a2c" stroke-width="3" transform="translate(100 0) scale(-1 1)"/><rect x="-2" y="42" width="104" height="18" rx="9" fill="#fbf6ea"/><circle cx="4" cy="-6" r="11" fill="#fbf6ea"/></g></svg>
           <span class="ini" id="ini">D<i>&amp;</i>Y</span></div>
         <div class="usr"><small>Juntos desde</small><h4 id="sinceTxt"></h4><div class="digits" id="together"></div>
           <div class="stats"><div><b id="stM">0</b><span>meses</span></div><div><b id="stW">0</b><span>semanas</span></div><div><b id="stH">0</b><span>horas</span></div></div>
@@ -1134,7 +1134,8 @@ function render(data) {
   $("#cartaPara").textContent = data.para; $("#ini").innerHTML = `${esc((data.de || "D")[0].toUpperCase())}<i>&amp;</i>${esc((data.ini || "Y")[0].toUpperCase())}`; $("#finalTxt").textContent = data.final; $("#foot").textContent = `Hecho con amor para mi ${data.para} · Navidad 2026`;
   const d = new Date(data.desde + "T12:00:00"); $("#sinceTxt").textContent = d.toLocaleDateString("es-PE", {day: "numeric", month: "long", year: "numeric"});
   typed = false; $("#letterTxt").textContent = ""; $("#letter").classList.remove("on", "end", "out"); $("#env").classList.remove("open", "sent"); $("#envTap").textContent = "Toca para abrir"; letterBusy = false;
-  if (T3) T3.setGifts(data.gifts); else renderGifts(); renderMem(); renderFilm(); renderChars(); Music.load(data.music || 0); updOpened(); tickCounts();
+  if (T3) T3.setGifts(data.gifts); else if (started) renderGifts(); Music.load(data.music || 0); updOpened(); tickCounts();
+  const heavy = () => { renderMem(); renderFilm(); renderChars(); }; if (started) heavy(); else setTimeout(heavy, 1900);
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 try { history.scrollRestoration = "manual"; } catch (e) {}
@@ -1142,7 +1143,8 @@ const toTop = () => { if (window.lenis) lenis.scrollTo(0, {immediate: true, forc
 function start() {
   if (started) return; started = true;
   $$("[data-split]").forEach(split); buildTop();
-  initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
+  const go3d = () => initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
+  setTimeout(() => { const near = new IntersectionObserver(([en], o) => { if (en.isIntersecting) { o.disconnect(); go3d(); } }, {rootMargin: "900px"}); near.observe($("#treebox")); setTimeout(() => { near.disconnect(); if (!T3 && !$("#tree3d")) go3d(); }, 4000); }, 2600);
   $("#app").classList.remove("hidden"); $("#app").removeAttribute("aria-hidden"); document.body.classList.remove("locked"); $("#music").classList.remove("hide"); $("#topnav").classList.remove("hidden"); requestAnimationFrame(() => $("#topnav").classList.add("on")); if (window.Lenis) initLenis(); else addEventListener("load", initLenis);
   toTop(); requestAnimationFrame(() => requestAnimationFrame(() => { toTop(); $("#hero").classList.add("show"); }));
   setTimeout(() => { $("#hero h2").classList.add("glow"); document.body.classList.add("film-in"); }, 2300); setTimeout(() => $("#hero h2").classList.add("loop"), 3200);
