@@ -71,6 +71,11 @@ svg{display:block}
 .xmas span{font-family:var(--serif);font-weight:900;font-size:clamp(2rem,9vw,3rem);line-height:1;background:linear-gradient(100deg,#b8862f,#f2c45a 35%,#fff 50%,#f2c45a 65%,#b8862f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.4s ease-in-out infinite,pop .9s cubic-bezier(.2,1.5,.4,1)}
 .xmas small{color:#9dffcc;font-size:.92rem}
 @keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+.vprog{width:100%;display:grid;gap:.35rem;justify-items:center;transition:opacity .5s}
+.vprog.done{opacity:0;height:0;overflow:hidden}
+.vprog i{display:block;width:70%;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.vprog b{display:block;height:100%;width:3%;background:linear-gradient(90deg,#1fd17a,#f2c45a);border-radius:4px;transition:width .3s}
+.vprog span{font-size:.75rem;color:var(--muted)}
 /* ---------- Guirnalda y bastones ---------- */
 .top{position:absolute;inset:0 0 auto;height:200px;pointer-events:none;z-index:2}
 .garland{position:absolute;left:0;right:0;top:0;width:100%;height:110px}
@@ -460,6 +465,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
       <input id="key" type="password" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave" required>
       <button class="btn btn-g" type="submit" id="openBtn">Abrir 🎁</button>
     </div>
+    <div class="vprog" id="vprog"><i><b id="vbar"></b></i><span id="vtxt">Preparando tu regalo...</span></div>
     <div class="msg" id="lockMsg" role="status"></div>
     <button type="button" class="diego" id="diegoBtn"><span>✦</span> Panel</button>
   </form>
@@ -635,12 +641,26 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
   <button class="abtn g hidden" id="progOk" type="button">Listo</button>
 </div></div>
 
-<script>document.write('<script src="vault.js?t=' + Date.now() + '"><\/script>');</script>
+
 <script>
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mobile = matchMedia("(max-width: 700px)").matches, fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
+
+/* ===================== CARGA DEL REGALO EN SEGUNDO PLANO ===================== */
+const vaultReady = (async () => {
+  const bar = document.getElementById("vbar"), txt = document.getElementById("vtxt");
+  try {
+    const r = await fetch("vault.js", {cache: "no-cache"}); if (!r.ok) throw new Error(r.status);
+    const total = +(r.headers.get("content-length") || 0) * 1.32, rd = r.body && r.body.getReader ? r.body.getReader() : null; let text = "";
+    if (rd) { const dec = new TextDecoder(), parts = []; let got = 0; for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(dec.decode(value, {stream: true})); got += value.length; if (total) { const pc = Math.min(99, got / total * 100); bar.style.width = pc + "%"; txt.textContent = "Preparando tu regalo... " + Math.round(pc) + "%"; } } parts.push(dec.decode()); text = parts.join(""); }
+    else text = await r.text();
+    const s = text.indexOf("{"), e = text.lastIndexOf("}"); window.VAULT = JSON.parse(text.slice(s, e + 1));
+    bar.style.width = "100%"; txt.textContent = "Listo"; setTimeout(() => document.getElementById("vprog").classList.add("done"), 400);
+    return true;
+  } catch (err) { txt.textContent = "No se pudo cargar el regalo. Revisa tu conexión y recarga la página."; return false; }
+})();
 
 /* ===================== CIFRADO (AES-GCM + PBKDF2) ===================== */
 const ITER = 210000, te = new TextEncoder(), td = new TextDecoder();
@@ -1180,6 +1200,7 @@ async function enter(data, raw, role) {
 $("#lockForm").addEventListener("submit", async e => {
   e.preventDefault(); const k = $("#key").value, msg = $("#lockMsg"), btn = $("#openBtn"); if (!k.trim()) return; Music.prime();
   btn.disabled = true; btn.textContent = "Abriendo..."; msg.textContent = "";
+  if (!window.VAULT) { btn.textContent = "Cargando..."; await vaultReady; if (!window.VAULT) { btn.disabled = false; btn.textContent = "Abrir 🎁"; return; } btn.textContent = "Abriendo..."; }
   const res = await tryUnlock(k);
   btn.disabled = false; btn.textContent = "Abrir 🎁";
   if (res && res.role === "guest" && !isOpen()) { msg.style.color = "#ffe3a3"; msg.textContent = "Tu clave es correcta, pero todavía no es la hora. Vuelve cuando el contador llegue a cero 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); return; }
@@ -1188,8 +1209,7 @@ $("#lockForm").addEventListener("submit", async e => {
   if (res) enter(res.data, res.raw, res.role);
   else { msg.textContent = "Esa no es la clave. Pídesela a quien te mandó el link 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); $("#key").select(); }
 });
-(async () => { const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined" && (isOpen() || SS.get("adm") === "1")) { $("#goPanel").classList.toggle("hidden", SS.get("adm") !== "1"); try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
-if (typeof VAULT === "undefined") $("#lockMsg").textContent = "No se encontró el archivo vault.js.";
+(async () => { await vaultReady; tickLock(); const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined" && (isOpen() || SS.get("adm") === "1")) { $("#goPanel").classList.toggle("hidden", SS.get("adm") !== "1"); try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
 
 /* ===================== PANEL DE DIEGO ===================== */
 let admMem = "";
@@ -1206,7 +1226,7 @@ addEventListener("hashchange", showAdmin); showAdmin();
 $$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); if (started && window.lenis) lenis.start(); });
 const confirmLeave = () => { const d = $("#dockSt"); d.innerHTML = "<b>Tienes cambios sin publicar.</b> Presiona Salir otra vez para salir sin guardar."; if (ADM._warned) return true; ADM._warned = true; return false; };
 $("#admEnter").onclick = async () => {
-  const p = $("#admKey").value; if (!p) return; $("#admMsg").textContent = "Verificando..."; $("#admEnter").disabled = true;
+  const p = $("#admKey").value; if (!p) return; $("#admMsg").textContent = "Verificando..."; if (!window.VAULT) { $("#admMsg").textContent = "Cargando..."; await vaultReady; if (!window.VAULT) { $("#admMsg").textContent = "No se pudo cargar. Recarga la página."; return; } } $("#admEnter").disabled = true;
   const res = await tryUnlock(p, ["admin"]); $("#admEnter").disabled = false;
   if (!res) { $("#admMsg").textContent = "Clave incorrecta."; return; }
   Object.assign(ADM, {raw: res.raw, pass: p, data: structuredClone(res.data)});
