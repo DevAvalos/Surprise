@@ -173,13 +173,16 @@ svg{display:block}
 .pol:not(.locked){animation-name:pend,unlock;animation-duration:5s,.9s;animation-iteration-count:infinite,1}
 @keyframes unlock{0%{transform:rotateY(90deg) scale(.8)}100%{transform:rotate(var(--r))}}
 @media (min-width:1100px){
+  .memwrap{min-width:0}
   .memwrap{grid-template-columns:minmax(0,1fr) minmax(0,680px) minmax(0,1fr);align-items:start;gap:1.5rem;width:min(1400px,100vw - 2rem);margin-left:50%;transform:translateX(-50%)}
   .memwrap>.treebox{grid-column:2;grid-row:1}
-  .mem{display:grid;gap:3.2rem;padding-top:5rem;overflow:hidden;grid-row:1;grid-column:1;justify-items:center;padding-bottom:2rem}
+  .mem{display:grid;gap:3.2rem;padding-top:5rem;overflow:visible;grid-row:1;grid-column:1;justify-items:center;padding-bottom:2rem}
   .mem.r{grid-column:3;padding-top:9rem}
   .mem .pol{width:min(190px,100%)}
   .memstrip{display:none}
 }
+@media (min-width:1100px) and (max-width:1399px){body.has-film .memwrap{grid-template-columns:1fr;width:100%;margin-left:0;transform:none}body.has-film .mem{display:none}body.has-film .memwrap>.treebox{grid-column:1}body.has-film .memstrip{display:flex;justify-content:center;flex-wrap:wrap;overflow:visible}body.has-film .memstrip .pol{flex:0 0 190px}}
+@media (min-width:1100px) and (max-width:1250px){body:not(.has-film) .mem .pol{width:150px}}
 /* ---------- Ventana del regalo ---------- */
 .modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:1.2rem;background:rgba(1,10,6,.86);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
 .modal.on{opacity:1;visibility:visible}
@@ -236,6 +239,10 @@ svg{display:block}
 .env.open .seal{transform:scale(0) rotate(90deg);opacity:0}
 .env .paper{position:absolute;left:6%;right:6%;top:8%;bottom:8%;background:#fbf6ea;border-radius:6px;z-index:2;transition:transform 1s cubic-bezier(.3,1.2,.5,1) .5s}
 .env.open .paper{transform:translateY(-55%)}
+.env.open.sent.reopen .flap{transform:rotateX(180deg);z-index:1;transition-delay:0s}
+.env.tuck .flap{transform:rotateX(180deg)!important;z-index:1}
+.env.open.tuck .paper{transform:none;transition:transform .75s cubic-bezier(.5,0,.3,1);transition-delay:0s}
+.env.arrive .paper{transition:opacity .2s;transition-delay:0s}
 
 .env .tap{position:absolute;left:0;right:0;bottom:-2.4rem;text-align:center;font-size:.85rem;color:var(--muted);animation:pulse 2s infinite}
 .env.open:not(.sent) .tap{opacity:0}
@@ -936,7 +943,7 @@ async function initTree3D() {
   cv.id = "tree3d"; cv.setAttribute("aria-label", "Árbol de navidad 3D. Arrastra para girarlo y toca un regalo para abrirlo."); box.prepend(cv);
   const R = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance"});
   if (!R.getContext()) throw new Error("sin webgl");
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.25)); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .9; R.outputColorSpace = T.SRGBColorSpace;
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.35 : 1.1)); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .9; R.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(), pm = new T.PMREMGenerator(R);
   scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
   const cam = new T.PerspectiveCamera(32, 1, .1, 100);
@@ -958,7 +965,7 @@ async function initTree3D() {
   const TOP = BASE + H - .35;
   const up = new T.Vector3(0, 1, 0), dummy = new T.Object3D(), col = new T.Color();
   // agujas para dar textura de ramas reales
-  const NN = mobile ? 1100 : 1900, needles = new T.InstancedMesh(new T.ConeGeometry(.05, .46, 4), new T.MeshStandardMaterial({roughness: .9, flatShading: true}), NN);
+  const NN = mobile ? 900 : 1400, needles = new T.InstancedMesh(new T.ConeGeometry(.05, .46, 4), new T.MeshStandardMaterial({roughness: .9, flatShading: true}), NN);
   for (let i = 0; i < NN; i++) { const Y = BASE + .15 + Math.pow(rnd(), .8) * (H - .7), a = rnd() * 6.283, r = surfR(Y) * (.78 + rnd() * .3);
     dummy.position.set(Math.cos(a) * r, Y, Math.sin(a) * r); dummy.quaternion.setFromUnitVectors(up, new T.Vector3(Math.cos(a), -.5 + rnd() * .3, Math.sin(a)).normalize()); dummy.scale.setScalar(.7 + rnd() * .6); dummy.updateMatrix(); needles.setMatrixAt(i, dummy.matrix);
     needles.setColorAt(i, col.set(0x082e18).lerp(new T.Color(0x2f8f52), rnd() * rnd() + .05)); }
@@ -993,8 +1000,19 @@ async function initTree3D() {
   // tronco, falda y nieve
   const trunk = new T.Mesh(new T.CylinderGeometry(.2, .3, 1.3, 14), new T.MeshStandardMaterial({color: 0x5a3a20, roughness: .9})); trunk.position.y = .62; tree.add(trunk);
   const gdc = document.createElement("canvas"); gdc.width = gdc.height = 256; const gdx = gdc.getContext("2d"), ggr = gdx.createRadialGradient(128, 128, 60, 128, 128, 128); ggr.addColorStop(0, "#fff"); ggr.addColorStop(.7, "rgba(255,255,255,.85)"); ggr.addColorStop(1, "rgba(255,255,255,0)"); gdx.fillStyle = ggr; gdx.fillRect(0, 0, 256, 256);
-  const ground = new T.Mesh(new T.CircleGeometry(3.7, 64), new T.MeshStandardMaterial({color: 0xeef4f8, roughness: 1, alphaMap: new T.CanvasTexture(gdc), transparent: true, depthWrite: false})); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-  const skirt = new T.Mesh(new T.CylinderGeometry(1.7, 1.75, .05, 48), new T.MeshStandardMaterial({color: 0x8e1424, roughness: .8})); skirt.position.y = .025; tree.add(skirt);
+  // alfombra redonda tejida y afelpada
+  const rc = document.createElement("canvas"); rc.width = rc.height = 1024; const rx = rc.getContext("2d"), RC = 512;
+  const rings = ["#f3ead8", "#b3202f", "#f3ead8", "#1f6b3e", "#e8d7b4", "#b3202f", "#f3ead8", "#1f6b3e", "#b3202f", "#e8d7b4", "#1f6b3e", "#f3ead8"];
+  for (let k = 0; k < rings.length; k++) { const r0 = RC * (1 - k / rings.length), r1 = RC * (1 - (k + 1) / rings.length); rx.beginPath(); rx.arc(RC, RC, r0, 0, 6.283); rx.arc(RC, RC, Math.max(r1, 1), 0, 6.283, true); rx.fillStyle = rings[k]; rx.fill();
+    const rm = (r0 + r1) / 2, n = Math.max(12, Math.round(rm / 5)); rx.lineWidth = (r0 - r1) * .55; rx.strokeStyle = "rgba(0,0,0,.16)";
+    for (let s = 0; s < n; s++) { const a = s / n * 6.283; rx.beginPath(); rx.arc(RC, RC, rm, a, a + 3.6 / n); rx.stroke(); } }
+  const fur = rx.getImageData(0, 0, 1024, 1024), fd = fur.data; for (let q = 0; q < fd.length; q += 4) { const nz = (Math.random() - .5) * 34; fd[q] += nz; fd[q + 1] += nz; fd[q + 2] += nz; } rx.putImageData(fur, 0, 0);
+  const rugTex = new T.CanvasTexture(rc); rugTex.colorSpace = T.SRGBColorSpace; rugTex.anisotropy = 4;
+  const rug = new T.Mesh(new T.CircleGeometry(3.15, 96), new T.MeshStandardMaterial({map: rugTex, bumpMap: rugTex, bumpScale: 2.2, roughness: 1})); rug.rotation.x = -Math.PI / 2; rug.position.y = .015; scene.add(rug);
+  // borde de piel sintética, esponjoso
+  const fg = new T.TorusGeometry(3.15, .17, 14, 160), fp = fg.attributes.position; for (let k = 0; k < fp.count; k++) { const sc = 1 + (Math.random() - .5) * .35; const x = fp.getX(k), y = fp.getY(k), z = fp.getZ(k), rr = Math.hypot(x, y), tx = x / rr * 3.15, ty = y / rr * 3.15; fp.setXYZ(k, tx + (x - tx) * sc, ty + (y - ty) * sc, z * sc); } fg.computeVertexNormals();
+  const furRing = new T.Mesh(fg, new T.MeshStandardMaterial({color: 0xf7f4ee, roughness: 1, flatShading: true})); furRing.rotation.x = -Math.PI / 2; furRing.position.y = .07; scene.add(furRing);
+  const skirt = new T.Mesh(new T.CylinderGeometry(1.05, 1.15, .06, 40), new T.MeshStandardMaterial({color: 0x8e1424, roughness: .9})); skirt.position.y = .04; tree.add(skirt);
   const shc = document.createElement("canvas"); shc.width = shc.height = 128; const sx = shc.getContext("2d"), sgr = sx.createRadialGradient(64, 64, 10, 64, 64, 64); sgr.addColorStop(0, "rgba(0,0,0,.55)"); sgr.addColorStop(1, "rgba(0,0,0,0)"); sx.fillStyle = sgr; sx.fillRect(0, 0, 128, 128);
   const shadow = new T.Mesh(new T.PlaneGeometry(5.5, 5.5), new T.MeshBasicMaterial({map: new T.CanvasTexture(shc), transparent: true, depthWrite: false})); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .055; scene.add(shadow);
   // regalos 3D
@@ -1050,7 +1068,7 @@ async function initTree3D() {
   let vis = false, grow = 0, growing = false, last = performance.now();
   new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis && !growing) { growing = true; grow = 0; } }, {rootMargin: "120px"}).observe(cv);
   const ease = x => 1 - Math.pow(1 - x, 3), back = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  const loop = now => { requestAnimationFrame(loop); if (!vis || document.hidden || window.PAUSED) { last = now; return; } if (now - last < 15.5) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const loop = now => { requestAnimationFrame(loop); if (!vis || document.hidden || window.PAUSED) { last = now; return; } if (now - last < (now - SCROLLT < 160 ? 31 : 15.5)) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (growing && grow < 1) grow = Math.min(1, grow + dt / (reduce ? .01 : 1.5));
     if (pendingHover) { const h = pick(pendingHover, giftGroup.children); pendingHover = null; hover = h ? h.object.userData.k : -1; cv.style.cursor = hover >= 0 ? "pointer" : "grab"; }
     const gT = back(Math.min(1, grow / .7)); tree.scale.setScalar(Math.max(.001, gT)); tree.position.y = 0;
@@ -1106,9 +1124,13 @@ function openLetter() {
     goTo($("#carta .title"), {offset: -16}); setTimeout(() => { letterBusy = false; }, 600); }, 900);
 }
 function closeLetter() {
-  const L = $("#letter"), env = $("#env"); if (letterBusy || !L.classList.contains("on")) return; letterBusy = true; goTo(env, {center: true}); L.classList.add("out");
-  setTimeout(() => { L.classList.remove("on", "out"); env.classList.remove("sent"); $("#envTap").textContent = "Toca para abrir";
-    setTimeout(() => { env.classList.remove("open"); letterBusy = false; }, 450); }, 580);
+  const L = $("#letter"), env = $("#env"); if (letterBusy || !L.classList.contains("on")) return; letterBusy = true; goTo(env, {center: true});
+  env.classList.add("reopen");                                   // 1) el sobre se abre (sigue vacío)
+  setTimeout(() => { L.classList.add("out");                       // 2) la carta vuela hacia el sobre
+    setTimeout(() => { L.classList.remove("on", "out"); env.classList.add("arrive"); env.classList.remove("sent", "reopen"); // 3) recién llega: aparece la hoja asomada
+      setTimeout(() => { env.classList.remove("arrive"); env.classList.add("tuck");   // 4) la hoja entra con el sobre abierto
+        setTimeout(() => { env.classList.remove("open"); void env.offsetWidth; env.classList.remove("tuck"); $("#envTap").textContent = "Toca para abrir"; // 5) recién se cierra
+          setTimeout(() => { letterBusy = false; }, 800); }, 800); }, 220); }, 600); }, 450);
 }
 $("#lClose").onclick = closeLetter;
 function typeLetter() {
