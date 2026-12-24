@@ -59,6 +59,9 @@ svg{display:block}
 .shake{animation:shake .5s}
 @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 
+#sndHint{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;padding:.55rem 1rem;border-radius:99px;background:rgba(3,17,11,.75);border:1px solid rgba(61,255,154,.35);color:#cfeedd;font-size:.8rem;letter-spacing:.02em;white-space:nowrap;animation:sndP 2.2s ease-in-out infinite;transition:opacity .5s;pointer-events:none}
+#sndHint.off{opacity:0}
+@keyframes sndP{50%{box-shadow:0 0 18px rgba(61,255,154,.45)}}
 .lcount{display:grid;gap:.6rem;justify-items:center;width:100%}
 .lcount small{font-family:var(--serif);letter-spacing:.28em;font-size:.7rem;color:var(--gold);text-transform:uppercase}
 .ld{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;width:100%}
@@ -476,6 +479,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
     <h1 id="lockTitle">Un regalo te espera</h1>
     <div class="lcount" id="lcount" aria-live="polite"><small>Se abre en Navidad</small><div class="ld" id="ld"></div></div>
     <div class="xmas hidden" id="xmasNow"><span>¡Feliz Navidad!</span><small>Ya puedes abrir tu regalo</small></div>
+    <div id="sndHint">🔊 Toca la pantalla para activar el sonido</div>
     <p id="lockHint">Escribe la clave secreta para abrirlo.</p>
     <div class="keyrow">
       <input id="key" type="password" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave" required>
@@ -1168,6 +1172,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&
 try { history.scrollRestoration = "manual"; } catch (e) {}
 const toTop = () => { if (window.lenis) lenis.scrollTo(0, {immediate: true, force: true}); scrollTo(0, 0); };
 function start() {
+  LockAudio.stop();
   if (started) return; started = true;
   $$("[data-split]").forEach(split); buildTop();
   const go3d = () => initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
@@ -1210,6 +1215,28 @@ addEventListener("dragstart", e => { if (!e.target.closest("#aGifts")) e.prevent
 document.addEventListener("gesturestart", e => e.preventDefault());
 addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
 
+/* ===================== SONIDO DEL INICIO: TIC TAC + MÚSICA DE FONDO ===================== */
+const LockAudio = (() => {
+  const bg = new Audio("inicio.mp3"); bg.loop = true; bg.preload = "auto"; bg.volume = .11;
+  let ctx = null, buf = null, raw = null, gBg = null, on = false, dead = false, held = false;
+  fetch("tick.mp3").then(r => r.ok ? r.arrayBuffer() : null).then(a => { raw = a; decode(); }).catch(() => {});
+  function decode() { if (ctx && raw && !buf) ctx.decodeAudioData(raw.slice(0)).then(b => { buf = b; }).catch(() => {}); }
+  function hint() { const h = $("#sndHint"); if (h) h.classList.toggle("off", on || dead); }
+  function start() {
+    if (dead || held) return;
+    try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); gBg = ctx.createGain(); gBg.gain.value = .11; ctx.createMediaElementSource(bg).connect(gBg).connect(ctx.destination); bg.volume = 1; decode(); } ctx.resume(); } catch (e) {}
+    bg.play().then(() => { on = true; hint(); }).catch(() => {});
+  }
+  function tick() { if (dead || held || !ctx || !buf || ctx.state !== "running") return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(ctx.destination); s.start(); }
+  function fade(then) { const t0 = performance.now(), v0 = gBg ? gBg.gain.value : bg.volume; const st = () => { const k = Math.min(1, (performance.now() - t0) / 700); if (gBg) gBg.gain.value = v0 * (1 - k); else bg.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(st); else { bg.pause(); then && then(); } }; st(); }
+  function hold(h) { if (dead) return; held = h; if (h) { if (!bg.paused) fade(() => { if (gBg) gBg.gain.value = .11; else bg.volume = .11; }); } else if (on && document.body.classList.contains("locked")) start(); }
+  function stop() { if (dead) return; dead = true; hint(); fade(); }
+  const kick = () => { start(); if (on || dead) ["pointerdown", "keydown", "touchend"].forEach(ev => removeEventListener(ev, kick, true)); };
+  ["pointerdown", "keydown", "touchend"].forEach(ev => addEventListener(ev, kick, true));
+  start();
+  return {tick, stop, hold, start};
+})();
+
 /* ===================== CONTADOR PARA ABRIR ===================== */
 let clockOff = 0, opened = false;
 const unlockAt = () => new Date((typeof VAULT !== "undefined" && VAULT.unlockAt) || "2026-12-25T00:00:00-05:00").getTime();
@@ -1224,14 +1251,15 @@ function tickLock() {
   const v = [Math.floor(left / 86400), Math.floor(left % 86400 / 3600), Math.floor(left % 3600 / 60), Math.floor(left % 60)], L = ["días", "horas", "min", "seg"];
   if (!lastLd) $("#ld").innerHTML = v.map((x, i) => `<div><b>${String(x).padStart(2, "0")}</b><span>${L[i]}</span></div>`).join("");
   else $$("#ld b").forEach((b, i) => { const s = String(v[i]).padStart(2, "0"); if (b.textContent !== s) { b.textContent = s; b.classList.remove("tick"); void b.offsetWidth; b.classList.add("tick"); } });
+  if (lastLd && lastLd !== v.join() && document.body.classList.contains("locked")) LockAudio.tick();
   lastLd = v.join(); $("#lockHint").textContent = "Tu clave solo funcionará cuando el contador llegue a cero.";
 }
-tickLock(); setInterval(tickLock, 1000);
+tickLock(); (function align() { tickLock(); const ms = (unlockAt() - nowT()) % 1000; setTimeout(align, ms > 0 ? ms + 8 : 1000); })();
 
 /* ===================== INGRESO ===================== */
 const SS = {get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }};
 async function enter(data, raw, role) {
-  SS.set("sk", toB64(raw)); SS.set("adm", role === "admin" ? "1" : "0"); $("#goPanel").classList.toggle("hidden", role !== "admin"); render(data); Music.play();
+  LockAudio.stop(); SS.set("sk", toB64(raw)); SS.set("adm", role === "admin" ? "1" : "0"); $("#goPanel").classList.toggle("hidden", role !== "admin"); render(data); Music.play();
   $("#rune").classList.add("flash"); Smoke.burst(); FX.spark(innerWidth / 2, innerHeight / 2, ["#3dff9a", "#f2c45a", "#fff", "#9dffcc"], mobile ? 90 : 150, 9, .08, 90, 2.8);
   setTimeout(() => { $("#lock").classList.add("out"); start(); }, 650);
 }
@@ -1258,7 +1286,7 @@ $("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=
 const ADM = {raw: null, pass: "", data: null, priv: {token: "", guest: ""}, dirty: false};
 async function sealPriv(pass, obj) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await kek(pass, salt), te.encode(JSON.stringify(obj))); return {salt: toB64(salt), iv: toB64(iv), ct: toB64(new Uint8Array(ct))}; }
 async function openPriv(pass, p) { const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(p.iv)}, await kek(pass, fromB64(p.salt)), fromB64(p.ct)); return JSON.parse(td.decode(pt)); }
-const showAdmin = () => { const on = location.hash === "#admin"; Music.hold(on); if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
+const showAdmin = () => { const on = location.hash === "#admin"; Music.hold(on); LockAudio.hold(on); if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
 $("#diegoBtn").onclick = () => { location.hash = "admin"; };
 addEventListener("hashchange", showAdmin); showAdmin();
 $$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); if (started && window.lenis) lenis.start(); });
