@@ -33,6 +33,14 @@ h1{font-family:var(--serif);font-weight:900;font-size:clamp(4.6rem,25vw,8.5rem);
 .count b{display:block;font-family:var(--serif);font-weight:900;font-size:clamp(1.7rem,8vw,2.6rem);line-height:1;font-variant-numeric:tabular-nums}
 .count span{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 #msg{color:var(--muted);margin-top:.6rem}
+.modal{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:1.2rem;background:rgba(4,3,6,.82);opacity:0;visibility:hidden;transition:opacity .16s,visibility .16s}
+.modal.on{opacity:1;visibility:visible}
+.box{position:relative;width:min(380px,100%);padding:2rem 1.4rem 1.3rem;border-radius:24px;background:#141109;border:1px solid rgba(232,185,60,.45);box-shadow:0 30px 70px rgba(0,0,0,.6);display:grid;gap:.5rem;transform:translateY(16px) scale(.97);transition:transform .2s ease-out}
+.modal.on .box{transform:none}
+.box h2{font-family:var(--serif);font-size:1.3rem;color:#ffe29a}
+.box p{color:var(--muted);font-size:.92rem}
+#close{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1.5rem;cursor:pointer}
+button.chip{font-family:var(--sans)}
 form{display:flex;gap:.5rem;width:100%;margin-top:.6rem}
 input{flex:1;font:700 16px var(--sans);letter-spacing:.06em;text-align:center;color:var(--ink);background:rgba(255,255,255,.05);border:1.5px solid rgba(232,185,60,.35);border-radius:999px;padding:.85rem 1rem;outline:0}
 input:focus{border-color:var(--gold)}
@@ -46,7 +54,7 @@ input:focus{border-color:var(--gold)}
 aside{position:relative;display:grid;justify-items:center;gap:.5rem;padding:.6rem 1rem max(1.2rem,env(safe-area-inset-bottom))}
 aside p{font-size:.85rem;color:var(--muted)}
 @media (min-width:980px){aside{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:0;max-width:230px}}
-@media (max-width:360px){form{flex-direction:column}}
+@media (max-width:420px){form{flex-direction:column}input{flex:none;width:100%}}
 @media (prefers-reduced-motion:reduce){h1{animation:none}}
 </style>
 </head>
@@ -61,17 +69,25 @@ aside p{font-size:.85rem;color:var(--muted)}
     <div><b id="d">00</b><span>días</span></div><div><b id="h">00</b><span>horas</span></div><div><b id="m">00</b><span>min</span></div><div><b id="s">00</b><span>seg</span></div>
   </div>
   <p id="msg">Algo especial te espera cuando el contador llegue a cero ✨</p>
-  <form id="form" autocomplete="off">
-    <input id="key" type="password" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Tu clave" required>
-    <button class="go" id="open" type="submit">Abrir 🎁</button>
-  </form>
-  <p id="keyMsg" role="status"></p>
   <a class="chip" id="panel" href="navidad.html#admin">✦ Panel</a>
 </main>
 <aside>
   <p>¿Quieres volver a ver nuestro último detalle?</p>
-  <a class="chip" id="xmas" href="navidad.html">🎄 Nuestra Navidad</a>
+  <button class="chip" id="xmas" type="button">🎄 Nuestra Navidad</button>
 </aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="box">
+    <button id="close" type="button" aria-label="Cerrar">×</button>
+    <h2 id="mt">Nuestra Navidad 🎄</h2>
+    <p>Coloca la clave que te envié para esa fecha.</p>
+    <form id="form" autocomplete="off">
+      <input id="key" type="password" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave de Navidad" required>
+      <button class="go" id="open" type="submit">Ver 🎁</button>
+    </form>
+    <p id="keyMsg" role="status"></p>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -79,26 +95,66 @@ const $ = s => document.querySelector(s);
 const TARGET = new Date("2027-01-01T00:00:00-05:00").getTime();
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- Fuegos artificiales: solo dibuja mientras hay chispas ---------- */
-const cv = $("#fx"), ctx = cv.getContext("2d"), parts = [], COLORS = ["#e8b93c", "#ffdf7e", "#fff6dd", "#c8941a"];
+/* ---------- Fuegos artificiales por tandas: solo dibuja mientras hay chispas ---------- */
+const cv = $("#fx"), ctx = cv.getContext("2d"), parts = [], rockets = [];
+const COLORS = ["#ffcf4d", "#ffe9a8", "#ffffff", "#ff8a5c", "#c9a2ff"];
 let W, H, raf = 0, last = 0;
 const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
 size(); addEventListener("resize", size);
-function burst(x = W * (.15 + Math.random() * .7), y = H * (.1 + Math.random() * .35)) {
+const small = () => W < 700, rand = (a, b) => a + Math.random() * (b - a);
+// cada color se dibuja una sola vez y luego se copia: mucho más barato que sombras o degradados en vivo
+const SPR = COLORS.map(c => { const s = document.createElement("canvas"); s.width = s.height = 32; const x = s.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "#fff"); g.addColorStop(.2, c); g.addColorStop(.5, c + "55"); g.addColorStop(1, c + "00"); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return s; });
+function add(x, y, vx, vy, life, c, s, g = .05) { if (parts.length < (small() ? 420 : 800)) parts.push({x, y, vx, vy, life, max: life, c, s, g}); }
+function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); } }
+// explosión en forma de esfera, con un segundo color por dentro
+function explode(x, y, c) {
+  const n = small() ? 70 : 120, c2 = (c + 1 + (Math.random() * 3 | 0)) % COLORS.length, power = small() ? 4.6 : 6.2;
+  for (let i = 0; i < n; i++) { const z = rand(-1, 1), a = rand(0, 6.283), inner = i % 3 === 0, v = power * (inner ? .5 : 1) * Math.sqrt(1 - z * z) + rand(0, .25);
+    add(x, y, Math.cos(a) * v, Math.sin(a) * v, rand(55, 85), inner ? c2 : c, rand(7, 12), .045); }
+  add(x, y, 0, 0, 14, 2, small() ? 90 : 140, 0);
+}
+// cohete grande: sube tirando chispas y revienta arriba
+function launch(x = rand(.12, .88) * W, ty = rand(.1, .42) * H) {
   if (reduce || document.hidden) return;
-  const n = W < 700 ? 45 : 75;
-  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 5; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 60 + Math.random() * 30, c: COLORS[i % COLORS.length]}); }
-  if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); }
+  const frames = rand(42, 56); rockets.push({x, y: H + 8, vx: rand(-.6, .6), vy: -(H + 8 - ty) / frames, t: frames, c: Math.random() * COLORS.length | 0}); run();
+}
+// cohetillo: chorro de chispas hacia arriba desde el borde de abajo
+function fountain(x) {
+  if (reduce || document.hidden) return;
+  rockets.push({x, y: H + 4, vx: 0, vy: 0, t: 55, c: Math.random() * 2 | 0, jet: true}); run();
 }
 function draw(now) {
-  const k = Math.min(3, (now - last) / 16.7); last = now; ctx.clearRect(0, 0, W, H);
-  let n = 0; ctx.lineCap = "round"; ctx.lineWidth = 3;
-  for (const p of parts) { p.vx *= .97 ** k; p.vy = p.vy * .97 ** k + .06 * k; p.x += p.vx * k; p.y += p.vy * k; p.life -= k; if (p.life <= 0) continue; parts[n++] = p;
-    ctx.globalAlpha = Math.min(1, p.life / 40); ctx.strokeStyle = p.c; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5); ctx.stroke(); }
-  parts.length = n; raf = n ? requestAnimationFrame(draw) : 0;
+  const k = Math.min(3, (now - last) / 16.7); last = now;
+  ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i]; r.t -= k;
+    if (r.jet) { for (let j = small() ? 2 : 3; j--;) add(r.x, r.y, rand(-1.3, 1.3), -rand(5, small() ? 9 : 11), rand(28, 46), r.c, rand(5, 9), .22); }
+    else { r.x += r.vx * k; r.y += r.vy * k; add(r.x + rand(-2, 2), r.y + rand(0, 8), rand(-.5, .5), rand(.3, 1.6), rand(16, 30), 1, rand(4, 8), .03);
+      ctx.globalAlpha = 1; ctx.drawImage(SPR[r.c], r.x - 11, r.y - 11, 22, 22); }
+    if (r.t <= 0) { if (!r.jet) explode(r.x, r.y, r.c); rockets.splice(i, 1); }
+  }
+  let n = 0; const drag = Math.pow(.962, k);
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]; p.life -= k; if (p.life <= 0) continue; parts[n++] = p;
+    p.vx *= drag; p.vy = p.vy * drag + p.g * k; p.x += p.vx * k; p.y += p.vy * k;
+    const f = p.life / p.max, s = p.s * (.55 + f * .75);
+    ctx.globalAlpha = f < .3 && (p.life | 0) % 4 < 2 ? f : Math.min(1, f * 1.6); // al apagarse titilan
+    ctx.drawImage(SPR[p.c], p.x - s, p.y - s, s * 2, s * 2);
+  }
+  parts.length = n; ctx.globalAlpha = 1;
+  raf = n || rockets.length ? requestAnimationFrame(draw) : 0;
 }
-addEventListener("pointerdown", e => { if (!e.target.closest(".chip,form")) burst(e.clientX, e.clientY); });
-setInterval(() => burst(), 2600); setTimeout(burst, 500);
+// una tanda de pocos segundos y luego calma
+function show(big) {
+  if (reduce || document.hidden) return;
+  if ($("#modal").classList.contains("on")) return;
+  const total = big ? 9 : small() ? 3 : 4;
+  for (let i = 0; i < total; i++) setTimeout(launch, i * 330 + rand(0, 160));
+  fountain(W * .07); setTimeout(() => fountain(W * .93), 250);
+  if (big) { setTimeout(() => fountain(W * .3), 900); setTimeout(() => fountain(W * .7), 1100); }
+}
+addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal")) launch(e.clientX, e.clientY); });
+setTimeout(show, 600); setInterval(show, 7000);
 
 /* ---------- Tic tac del contador ---------- */
 let audio = null, buf = null, on = false, muted = false;
@@ -111,7 +167,7 @@ async function enable() {
 }
 $("#snd").onclick = () => { if (on) { on = false; muted = true; label(); } else { muted = false; enable(); } };
 // El navegador no deja sonar solo: el primer toque en la pantalla activa el tic tac
-addEventListener("pointerup", e => { if (!on && !muted && !e.target.closest(".chip,form")) enable(); });
+addEventListener("pointerup", e => { if (!on && !muted && !e.target.closest(".chip,.modal")) enable(); });
 function playTick() {
   if (!on || !buf || document.hidden || audio.state !== "running") return;
   const s = audio.createBufferSource(), g = audio.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(audio.destination); s.start();
@@ -125,7 +181,7 @@ function tick() {
   [["d", t / 86400], ["h", t % 86400 / 3600], ["m", t % 3600 / 60], ["s", t % 60]].forEach(([id, v]) => { $("#" + id).textContent = String(Math.floor(v)).padStart(2, "0"); });
   if (left <= 0 && !done) {
     done = true; $("#count").classList.add("hidden"); $("#kick").textContent = "¡Feliz Año Nuevo!"; $("#msg").textContent = "Que este año sea nuestro ✨";
-    for (let i = 0; i < 8; i++) setTimeout(burst, i * 280);
+    show(true);
   } else if (!done && !first) playTick();
   first = false;
   setTimeout(tick, left > 0 ? (left % 1000 || 1000) + 15 : 1000);
@@ -143,32 +199,31 @@ async function unwrap(w, pass) {
   return new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes(w.iv)}, k, bytes(w.ct)));
 }
 const say = t => { $("#keyMsg").textContent = t; };
+const forget = () => { try { localStorage.removeItem("sk"); sessionStorage.removeItem("sk"); } catch (e) {} };
+forget(); // se pide cada vez que se entra a Navidad
+function openModal() {
+  forget(); say(""); $("#key").value = ""; $("#open").disabled = false; $("#open").textContent = "Ver 🎁";
+  $("#modal").classList.add("on"); setTimeout(() => $("#key").focus(), 60);
+  loadVault().catch(() => {}); fetch("navidad.html").catch(() => {});
+}
+function closeModal() { $("#modal").classList.remove("on"); if (location.hash) history.replaceState(null, "", location.pathname); }
+$("#xmas").onclick = openModal; $("#close").onclick = closeModal;
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 $("#form").addEventListener("submit", async e => {
   e.preventDefault(); const pass = $("#key").value, btn = $("#open"); if (!pass.trim()) return;
   btn.disabled = true; btn.textContent = "Abriendo..."; say("");
   try {
-    const v = await loadVault(); let raw = null, admin = false;
-    try { raw = await unwrap(v.guest, pass); } catch (x) { try { raw = await unwrap(v.admin, pass); admin = true; } catch (y) {} }
-    if (!raw) { say("Esa no es la clave 💛"); $("#key").select(); }
-    else {
-      try { localStorage.setItem("sk", btoa(String.fromCharCode(...raw))); if (admin) sessionStorage.setItem("ap", pass); } catch (x) {}
-      if (admin) { location.href = "navidad.html#admin"; return; }
-      $("#key").value = ""; say("¡Clave correcta! Tu sorpresa de Año Nuevo llega muy pronto ✨"); burst(); burst(); prefetch();
-    }
-  } catch (x) { say("No se pudo cargar. Revisa tu conexión."); }
-  btn.disabled = false; btn.textContent = "Abrir 🎁";
+    const v = await loadVault(); let raw = null;
+    try { raw = await unwrap(v.guest, pass); } catch (x) { try { raw = await unwrap(v.admin, pass); } catch (y) {} }
+    if (raw) { sessionStorage.setItem("sk", btoa(String.fromCharCode(...raw))); location.href = "navidad.html"; return; }
+    say("Esa no es la clave 💛"); $("#key").select();
+  } catch (x) { say("No se pudo abrir. Revisa tu conexión."); }
+  btn.disabled = false; btn.textContent = "Ver 🎁";
 });
-$("#key").addEventListener("focus", () => loadVault().catch(() => {}), {once: true});
-
-// Si ya puso su clave antes, Navidad se va preparando para que abra al instante
-function prefetch() { loadVault().catch(() => {}); fetch("navidad.html").catch(() => {}); }
-const hasKey = () => { try { return !!(localStorage.getItem("sk") || sessionStorage.getItem("sk")); } catch (e) { return false; } };
-if (hasKey()) setTimeout(prefetch, 1500);
-
-function askKey(t) { say(t); $("#key").focus(); $("#form").scrollIntoView({block: "center", behavior: "smooth"}); }
-$("#xmas").addEventListener("click", e => { if (!hasKey()) { e.preventDefault(); askKey("Escribe tu clave una vez y Navidad se abrirá directo 🎄"); } });
-if (location.hash === "#clave") askKey("Escribe tu clave una vez y Navidad se abrirá directo 🎄");
-if (location.hash === "#clave-nueva") askKey("Escribe tu clave otra vez para abrir Navidad 🎄");
+// al volver con el botón "atrás" del navegador, la ventana aparece cerrada
+addEventListener("pageshow", e => { if (e.persisted) { closeModal(); forget(); } });
+if (location.hash === "#navidad") openModal();
 </script>
 </body>
 </html>
