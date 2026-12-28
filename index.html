@@ -9,8 +9,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%86%3C/text%3E%3C/svg%3E">
 <script>
-// El panel vive ahora en la página de Navidad
-if (location.hash === "#admin") location.replace("navidad.html#admin");
+if (location.hash === "#admin") location.replace("panel.html");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,7 +68,8 @@ aside p{font-size:.85rem;color:var(--muted)}
     <div><b id="d">00</b><span>días</span></div><div><b id="h">00</b><span>horas</span></div><div><b id="m">00</b><span>min</span></div><div><b id="s">00</b><span>seg</span></div>
   </div>
   <p id="msg">Algo especial te espera cuando el contador llegue a cero ✨</p>
-  <a class="chip" id="panel" href="navidad.html#admin">✦ Panel</a>
+  <button class="go hidden" id="gift" type="button">Abrir mi sorpresa 🎁</button>
+  <a class="chip" id="panel" href="panel.html">✦ Panel</a>
 </main>
 <aside>
   <p>¿Quieres volver a ver nuestro último detalle?</p>
@@ -79,88 +79,25 @@ aside p{font-size:.85rem;color:var(--muted)}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
   <div class="box">
     <button id="close" type="button" aria-label="Cerrar">×</button>
-    <h2 id="mt">Nuestra Navidad 🎄</h2>
-    <p>Coloca la clave que te envié para esa fecha.</p>
+    <h2 id="mt"></h2>
+    <p id="mp"></p>
     <form id="form" autocomplete="off">
-      <input id="key" type="password" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave de Navidad" required>
+      <input id="key" type="password" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave" required>
       <button class="go" id="open" type="submit">Ver 🎁</button>
     </form>
     <p id="keyMsg" role="status"></p>
   </div>
 </div>
 
+<script src="comun.js"></script>
+<script src="fuegos.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const TARGET = new Date("2027-01-01T00:00:00-05:00").getTime();
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const modalOn = () => $("#modal").classList.contains("on");
 
-/* ---------- Fuegos artificiales por tandas: solo dibuja mientras hay chispas ---------- */
-const cv = $("#fx"), ctx = cv.getContext("2d"), parts = [], rockets = [];
-const COLORS = ["#ffc83d", "#ffeeb8", "#ffffff", "#ff6f61", "#b98cff", "#6fe3ff"];
-// tres distancias: lejos (pequeños y tenues), medio y cerca (enormes)
-const DEPTH = [{r: .17, w: .7, a: .65, n: 60}, {r: .3, w: 1.1, a: .85, n: 110}, {r: .48, w: 1.7, a: 1, n: 160}];
-let W, H, raf = 0, last = 0;
-const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
-size(); addEventListener("resize", size);
-const small = () => W < 700, rand = (a, b) => a + Math.random() * (b - a), DRAG = .962;
-function add(x, y, vx, vy, life, c, z, g) { if (parts.length < (small() ? 900 : 1700)) parts.push({x, y, vx, vy, life, max: life, c, z, g}); }
-function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); } }
-// explosión en esfera: el radio depende de la pantalla y de la distancia
-function explode(x, y, c, z) {
-  const d = DEPTH[z], R = Math.min(Math.max(W, 520), H) * d.r * (small() ? 1 : 1.15), v0 = R * (1 - DRAG), n = Math.round(d.n * (small() ? 1 : 1.4));
-  const c2 = (c + 1 + (Math.random() * (COLORS.length - 1) | 0)) % COLORS.length;
-  for (let i = 0; i < n; i++) { const u = rand(-1, 1), a = rand(0, 6.283), inner = i % 4 === 0, v = v0 * (inner ? .55 : 1) * Math.sqrt(1 - u * u) * rand(.94, 1.06);
-    add(x, y, Math.cos(a) * v, Math.sin(a) * v, rand(55, 95), inner ? c2 : c, z, .018 + z * .012); }
-}
-// cohete: sube dejando una estela fina y revienta arriba
-function launch(x = rand(.12, .88) * W, ty, z = Math.random() * 3 | 0) {
-  if (reduce || document.hidden) return;
-  if (ty === undefined) ty = rand(.1, z === 0 ? .5 : .36) * H;
-  const t = rand(40, 56); rockets.push({x, y: H + 8, vx: rand(-.6, .6), vy: -(H + 8 - ty) / t, t, c: Math.random() * COLORS.length | 0, z}); run();
-}
-// cohetillo: chorro de chispas finas desde el borde de abajo
-function fountain(x) {
-  if (reduce || document.hidden) return;
-  rockets.push({x, y: H + 4, t: 55, c: Math.random() * 2 | 0, z: 1, jet: true}); run();
-}
-function draw(now) {
-  const k = Math.min(3, (now - last) / 16.7); last = now;
-  // en vez de borrar todo, se desvanece lo anterior: así quedan estelas delgadas
-  ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = `rgba(0,0,0,${1 - Math.pow(.7, k)})`; ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-  for (let i = rockets.length - 1; i >= 0; i--) {
-    const r = rockets[i]; r.t -= k;
-    if (r.jet) { for (let j = small() ? 2 : 3; j--;) add(r.x, r.y, rand(-1.4, 1.4), -rand(7, H / 58), rand(30, 50), r.c, 1, .24); }
-    else { r.x += r.vx * k; r.y += r.vy * k; add(r.x, r.y, rand(-.3, .3), rand(.4, 1.6), rand(10, 24), 1, r.z, .03); }
-    if (r.t <= 0) { if (!r.jet) explode(r.x, r.y, r.c, r.z); rockets.splice(i, 1); }
-  }
-  // se agrupan las chispas por color, grosor y brillo: pocas pinceladas aunque sean miles
-  const paths = new Map(), tips = new Path2D(); let n = 0; const drag = Math.pow(DRAG, k);
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i]; p.life -= k; if (p.life <= 0) continue; parts[n++] = p;
-    p.vx *= drag; p.vy = p.vy * drag + p.g * k; p.x += p.vx * k; p.y += p.vy * k;
-    const f = p.life / p.max; if (f < .3 && Math.random() < .45) continue; // al apagarse titilan
-    const key = p.c * 12 + p.z * 4 + Math.min(3, f * 5 | 0);
-    let path = paths.get(key); if (!path) paths.set(key, path = new Path2D());
-    path.moveTo(p.x - p.vx * 1.6, p.y - p.vy * 1.6); path.lineTo(p.x, p.y);
-    if (p.z === 2 && f > .35 && i % 2) tips.rect(p.x - .8, p.y - .8, 1.6, 1.6);
-  }
-  parts.length = n;
-  for (const [key, path] of paths) { const d = DEPTH[(key % 12) / 4 | 0]; ctx.strokeStyle = COLORS[key / 12 | 0]; ctx.lineWidth = d.w; ctx.globalAlpha = d.a * (.3 + (key % 4) * .23); ctx.stroke(path); }
-  ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.fill(tips);
-  if (n || rockets.length) raf = requestAnimationFrame(draw); else { raf = 0; ctx.clearRect(0, 0, W, H); }
-}
-// una tanda de pocos segundos, mezclando lejos, medio y cerca, y luego calma
-function show(big) {
-  if (reduce || document.hidden || $("#modal").classList.contains("on")) return;
-  const order = big ? [0, 2, 1, 0, 2, 1, 0, 2, 2] : small() ? [0, 2, 1, 0] : [0, 1, 2, 0, 1, 2];
-  order.forEach((z, i) => setTimeout(() => launch(undefined, undefined, z), i * 380 + rand(0, 180)));
-  fountain(W * .07); setTimeout(() => fountain(W * .93), 250);
-  if (big) { setTimeout(() => fountain(W * .3), 900); setTimeout(() => fountain(W * .7), 1100); }
-}
-addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal")) launch(e.clientX, e.clientY, 2); });
-setTimeout(show, 600); setInterval(show, 7000);
+addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal,.go")) Fuegos.launch(e.clientX, e.clientY, 2); });
+setTimeout(() => Fuegos.auto(modalOn), 400);
 
 /* ---------- Tic tac del contador ---------- */
 let audio = null, buf = null, on = false, muted = false;
@@ -173,7 +110,7 @@ async function enable() {
 }
 $("#snd").onclick = () => { if (on) { on = false; muted = true; label(); } else { muted = false; enable(); } };
 // El navegador no deja sonar solo: el primer toque en la pantalla activa el tic tac
-addEventListener("pointerup", e => { if (!on && !muted && !e.target.closest(".chip,.modal")) enable(); });
+addEventListener("pointerup", e => { if (!on && !muted && !e.target.closest(".chip,.modal,.go")) enable(); });
 function playTick() {
   if (!on || !buf || document.hidden || audio.state !== "running") return;
   const s = audio.createBufferSource(), g = audio.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(audio.destination); s.start();
@@ -187,49 +124,50 @@ function tick() {
   [["d", t / 86400], ["h", t % 86400 / 3600], ["m", t % 3600 / 60], ["s", t % 60]].forEach(([id, v]) => { $("#" + id).textContent = String(Math.floor(v)).padStart(2, "0"); });
   if (left <= 0 && !done) {
     done = true; $("#count").classList.add("hidden"); $("#kick").textContent = "¡Feliz Año Nuevo!"; $("#msg").textContent = "Que este año sea nuestro ✨";
-    show(true);
+    Fuegos.show(10); $("#gift").classList.remove("hidden");
   } else if (!done && !first) playTick();
   first = false;
   setTimeout(tick, left > 0 ? (left % 1000 || 1000) + 15 : 1000);
 }
 tick();
 
-/* ---------- Clave: la misma de siempre. Solo se guarda la llave en este equipo ---------- */
-let vault = null;
-const loadVault = () => vault || (vault = fetch("vault.js", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-  .then(t => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1))).catch(e => { vault = null; throw e; }));
-const bytes = b => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
-async function unwrap(w, pass) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.normalize("NFC").trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
-  const k = await crypto.subtle.deriveKey({name: "PBKDF2", salt: bytes(w.salt), iterations: 210000, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
-  return new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes(w.iv)}, k, bytes(w.ct)));
-}
+/* ---------- Ventana de clave: Navidad o la sorpresa de Año Nuevo ---------- */
+const MODES = {
+  xmas: {title: "Nuestra Navidad 🎄", text: "Coloca la clave que te envié para esa fecha.", page: "navidad.html"},
+  anio: {title: "Tu sorpresa de Año Nuevo 🎆", text: "Coloca tu clave de Año Nuevo.", page: "anio.html"}
+};
+let mode = "xmas", files = null;
+const load = () => files || (files = Promise.all([loadVault(), loadAnio()]).catch(e => { files = null; throw e; }));
 const say = t => { $("#keyMsg").textContent = t; };
-const forget = () => { try { localStorage.removeItem("sk"); sessionStorage.removeItem("sk"); } catch (e) {} };
-forget(); // se pide cada vez que se entra a Navidad
-function openModal() {
-  forget(); say(""); $("#key").value = ""; $("#open").disabled = false; $("#open").textContent = "Ver 🎁";
+const forget = () => { try { ["sk", "ny"].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {} };
+forget(); // se pide cada vez que se entra
+function openModal(m) {
+  mode = m; forget(); say(""); $("#key").value = ""; $("#open").disabled = false; $("#open").textContent = "Ver 🎁";
+  $("#mt").textContent = MODES[m].title; $("#mp").textContent = MODES[m].text;
   $("#modal").classList.add("on"); setTimeout(() => $("#key").focus(), 60);
-  loadVault().catch(() => {}); fetch("navidad.html").catch(() => {});
+  files = null; load().catch(() => {}); fetch(MODES[m].page).catch(() => {});
 }
 function closeModal() { $("#modal").classList.remove("on"); if (location.hash) history.replaceState(null, "", location.pathname); }
-$("#xmas").onclick = openModal; $("#close").onclick = closeModal;
+$("#xmas").onclick = () => openModal("xmas"); $("#gift").onclick = () => openModal("anio"); $("#close").onclick = closeModal;
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 $("#form").addEventListener("submit", async e => {
   e.preventDefault(); const pass = $("#key").value, btn = $("#open"); if (!pass.trim()) return;
   btn.disabled = true; btn.textContent = "Abriendo..."; say("");
   try {
-    const v = await loadVault(); let raw = null;
-    try { raw = await unwrap(v.guest, pass); } catch (x) { try { raw = await unwrap(v.admin, pass); } catch (y) {} }
-    if (raw) { sessionStorage.setItem("sk", btoa(String.fromCharCode(...raw))); location.href = "navidad.html"; return; }
+    const [vault, anio] = await load(); let ok = null;
+    if (mode === "xmas") { const raw = await tryUnwrap(vault.guest, pass) || await tryUnwrap(vault.admin, pass); if (raw) ok = ["sk", toB64(raw)]; }
+    else if (anio) { const raw = await tryUnwrap(anio.key, pass) || await tryUnwrap(anio.admin, pass); if (raw) ok = ["ny", toB64(raw)]; }
+    // si aún no se publicó la sorpresa, vale la clave de siempre y se muestran los textos base
+    else if (await tryUnwrap(vault.guest, pass) || await tryUnwrap(vault.admin, pass)) ok = ["ny", "base"];
+    if (ok) { sessionStorage.setItem(ok[0], ok[1]); location.href = MODES[mode].page; return; }
     say("Esa no es la clave 💛"); $("#key").select();
   } catch (x) { say("No se pudo abrir. Revisa tu conexión."); }
   btn.disabled = false; btn.textContent = "Ver 🎁";
 });
 // al volver con el botón "atrás" del navegador, la ventana aparece cerrada
 addEventListener("pageshow", e => { if (e.persisted) { closeModal(); forget(); } });
-if (location.hash === "#navidad") openModal();
+if (location.hash === "#navidad") openModal("xmas");
 </script>
 </body>
 </html>

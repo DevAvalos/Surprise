@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel ✦</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08070a">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--ink:#f4ecd8;--muted:#b9ab86;--gold:#e8b93c;--card:#121009;--line:rgba(232,185,60,.25);--sans:system-ui,-apple-system,"Segoe UI",sans-serif;--serif:Georgia,serif}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:#08070a;color:var(--ink);font:15px/1.6 var(--sans);-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:#08070a;border-bottom:1px solid var(--line)}
+header b{font-family:var(--serif);letter-spacing:.06em}header b span{color:var(--gold)}
+main{width:min(760px,100%);margin:0 auto;padding:1.2rem 1rem 8rem;display:grid;gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.2rem;display:grid;gap:.8rem}
+h2{font:700 1.05rem var(--serif);color:#ffe29a;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+p,li,small{color:var(--muted)}ol{padding-left:1.2rem}
+label{display:grid;gap:.3rem;font-weight:700;font-size:.8rem;color:var(--muted)}
+input,textarea{width:100%;font:16px var(--sans);color:var(--ink);background:#08070a;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:.7rem .85rem;outline:0}
+input:focus,textarea:focus{border-color:var(--gold)}
+input[readonly]{color:var(--gold);font-weight:700;letter-spacing:.08em;border-style:dashed;border-color:var(--line)}
+textarea{min-height:200px;resize:vertical}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.row>input{flex:1;width:auto}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.5rem 1.1rem;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 .85rem var(--sans);cursor:pointer;text-decoration:none;transition:transform .12s}
+button:active,.btn:active{transform:scale(.96)}
+button:disabled{opacity:.6;cursor:wait}
+.main{background:linear-gradient(135deg,#ffdf7e,#c8941a);color:#1c1403;border:0}
+.icon{width:44px;padding:0;font-size:1.1rem;flex:none}
+.chip{font:700 .72rem var(--sans);padding:.25rem .65rem;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted)}
+.chip.ok{background:rgba(232,185,60,.18);color:#ffdf7e}
+.plan{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:.5rem;padding-bottom:.7rem;border-bottom:1px solid var(--line)}
+.plan textarea{grid-column:1/-1;min-height:64px}
+.plan .e{text-align:center}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:.7rem 1rem max(.7rem,env(safe-area-inset-bottom));background:#0d0b07;border-top:1px solid var(--line)}
+.dock .row{width:min(760px,100%);margin:0 auto;justify-content:flex-end}
+#status{flex:1;font-size:.85rem;color:var(--muted)}
+@media (max-width:600px){#status{flex-basis:100%;text-align:center}.dock .row{justify-content:center}main{padding-bottom:10rem}}
+#login{width:min(400px,100%);margin:14vh auto 0;padding:0 1rem}
+#view{position:fixed;inset:0;z-index:9;background:#08070a}
+#view iframe{width:100%;height:100%;border:0}
+#view button{position:absolute;right:14px;top:14px;background:#141109}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><b>✦ Panel de <span>Diego</span></b><a class="btn" id="exit" href="./">Salir</a></header>
+
+<form id="login" class="card">
+  <h2>Hola Diego 👋</h2>
+  <p>Entra con tu clave de administrador.</p>
+  <label>Clave de administrador<input id="pass" type="password" autocomplete="off" required></label>
+  <button class="main" id="enter" type="submit">Entrar</button>
+  <p id="loginMsg" role="status"></p>
+</form>
+
+<main id="panel" class="hidden">
+  <section class="card" id="cGh">
+    <h2>Conexión con GitHub <span class="chip" id="ghChip">No conectado</span></h2>
+    <div id="ghSetup">
+      <ol>
+        <li>Toca <b>Crear llave en GitHub</b>.</li>
+        <li>En <b>Repository access</b> elige <b>Only select repositories</b> y marca <b>Surprise</b>.</li>
+        <li>Toca <b>Generate token</b>, copia el código y pégalo aquí.</li>
+      </ol>
+      <div class="row" style="margin-top:.6rem"><a class="btn" id="ghNew" target="_blank" rel="noopener">Crear llave en GitHub ↗</a></div>
+      <div class="row" style="margin-top:.6rem"><input id="token" type="password" placeholder="github_pat_..." autocomplete="off"><button type="button" id="connect">Conectar</button></div>
+      <p id="ghMsg"></p>
+    </div>
+    <div class="row hidden" id="ghDone"><p style="flex:1">Conectado. La llave se guarda cifrada.</p><button type="button" id="ghChange">Cambiar llave</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Últimos detalles: Navidad <span class="chip ok">Clave puesta</span></h2>
+    <div class="row"><input id="kXmas" readonly autocomplete="off" aria-label="Clave de Navidad"><button type="button" class="icon" data-edit="kXmas" aria-label="Editar clave de Navidad">✏️</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Clave para ella (Año Nuevo 2027)</h2>
+    <label>Clave actual</label>
+    <div class="row"><input id="kNy" readonly autocomplete="off" aria-label="Clave de Año Nuevo"><button type="button" class="icon" data-edit="kNy" aria-label="Editar clave de Año Nuevo">✏️</button></div>
+    <small>Cambiarla solo afecta a Año Nuevo.</small>
+    <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener">💬 Enviársela por WhatsApp</a></div>
+    <details><summary>Cambiar mi clave de administrador</summary><input id="kAdmin" type="password" autocomplete="off" placeholder="Vacío = mantener la actual" style="margin-top:.6rem"></details>
+  </section>
+
+  <section class="card">
+    <h2>Portada de la sorpresa</h2>
+    <label>Saludo<input id="saludo"></label>
+    <label>Mensaje<input id="mensaje"></label>
+  </section>
+
+  <section class="card">
+    <h2>12 uvas, 12 deseos</h2>
+    <div id="uvas" style="display:grid;gap:.5rem"></div>
+  </section>
+
+  <section class="card">
+    <h2>Lo que haremos en 2027</h2>
+    <div id="planes" style="display:grid;gap:.7rem"></div>
+    <div class="row"><button type="button" id="addPlan">＋ Agregar plan</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Carta y frase final</h2>
+    <label>Carta<textarea id="carta"></textarea></label>
+    <label>Frase final<input id="final"></label>
+  </section>
+</main>
+
+<div class="dock hidden" id="dock"><div class="row">
+  <span id="status">Los cambios se guardan al publicar.</span>
+  <button type="button" id="preview">👀 Vista previa</button>
+  <button type="button" class="main" id="save">💾 Guardar y publicar</button>
+</div></div>
+<div id="view" class="hidden"><iframe id="frame" title="Vista previa"></iframe><button type="button" id="closeView">Cerrar ×</button></div>
+
+<script src="comun.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const GH = location.hostname.endsWith(".github.io") ? {owner: location.hostname.split(".")[0], repo: location.pathname.split("/")[1]} : {owner: "DevAvalos", repo: "Surprise"};
+const API = `https://api.github.com/repos/${GH.owner}/${GH.repo}`;
+const S = {};   // estado del panel una vez dentro
+const status = t => { $("#status").textContent = t; };
+const gh = async (path, {method = "GET", body, raw} = {}) => {
+  const r = await fetch(API + path, {method, cache: "no-store", headers: {Authorization: "Bearer " + S.token, Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json"}, ...(body ? {body: JSON.stringify(body)} : {})});
+  if (!r.ok) { const e = new Error(r.status === 401 || r.status === 403 ? "La llave de GitHub venció o no tiene permiso. Cámbiala arriba." : "GitHub respondió " + r.status + "."); e.status = r.status; throw e; }
+  return raw ? r.text() : r.json();
+};
+$("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent("Surprise " + new Date().toISOString().slice(0, 10))}&target_name=${GH.owner}&expires_in=366&contents=write`;
+
+/* ---------- Entrar ---------- */
+$("#login").addEventListener("submit", async e => {
+  e.preventDefault(); const pass = $("#pass").value, msg = $("#loginMsg");
+  $("#enter").disabled = true; msg.textContent = "Verificando...";
+  try {
+    let [vault, anio] = await Promise.all([loadVault(), loadAnio()]);
+    const xmasRaw = await tryUnwrap(vault.admin, pass);
+    if (!xmasRaw) { msg.textContent = "Clave incorrecta."; $("#enter").disabled = false; return; }
+    const priv = async box => { const b = box && await tryUnwrap(box, pass); return b ? JSON.parse(td.decode(b)) : {}; };
+    let vp = await priv(vault.priv);
+    // si ya está conectado se lee lo último de GitHub (la web publicada puede ir un minuto atrás)
+    if (vp.token) {
+      S.token = vp.token;
+      try {
+        vault = parseVault(await gh("/contents/vault.js?ref=main", {raw: true})); vp = await priv(vault.priv);
+        try { anio = JSON.parse(await gh("/contents/anio.json?ref=main", {raw: true})); } catch (x) { if (x.status !== 404) throw x; }
+      } catch (x) {}
+    }
+    let data = structuredClone(DEFAULT_ANIO), nyRaw = null, np = {};
+    if (anio) {
+      nyRaw = await tryUnwrap(anio.admin, pass); np = await priv(anio.priv);
+      if (nyRaw) Object.assign(data, JSON.parse(td.decode(await open_(await aes(nyRaw), anio.data))));
+    }
+    Object.assign(S, {pass, xmasRaw, nyRaw, token: vp.token || "", savedToken: vp.token || "", xmas: vp.guest || "", savedXmas: vp.guest || "", data});
+    $("#kXmas").value = S.xmas; $("#kNy").value = np.pass || S.xmas;
+    fill(); ghState(); waLink();
+    $("#login").classList.add("hidden"); $("#panel").classList.remove("hidden"); $("#dock").classList.remove("hidden");
+  } catch (x) { msg.textContent = "No se pudo cargar. Revisa tu conexión."; }
+  $("#enter").disabled = false;
+});
+
+/* ---------- Formulario ---------- */
+function ghState() { const ok = !!S.token; $("#ghChip").textContent = ok ? "Conectado ✓" : "No conectado"; $("#ghChip").classList.toggle("ok", ok); $("#ghSetup").classList.toggle("hidden", ok); $("#ghDone").classList.toggle("hidden", !ok); }
+function waLink() { $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa 🎆\nentra aqui: ${new URL("./", location.href).href}\ntu clave para Año Nuevo es: ${$("#kNy").value}`); }
+const dirty = () => { S.dirty = true; status("Tienes cambios sin publicar."); };
+function fill() {
+  const d = S.data;
+  ["saludo", "mensaje", "carta", "final"].forEach(k => { $("#" + k).value = d[k]; });
+  $("#uvas").innerHTML = "";
+  for (let i = 0; i < 12; i++) { const inp = document.createElement("input"); inp.value = d.uvas[i] || ""; inp.placeholder = "Deseo " + (i + 1); inp.setAttribute("aria-label", "Deseo " + (i + 1)); inp.oninput = () => { d.uvas[i] = inp.value; }; $("#uvas").append(inp); }
+  plans();
+}
+function plans() {
+  $("#planes").innerHTML = "";
+  S.data.planes.forEach((p, i) => {
+    const box = document.createElement("div"); box.className = "plan";
+    const field = (tag, key, label, cls) => { const el = document.createElement(tag); el.value = p[key] || ""; el.placeholder = label; el.setAttribute("aria-label", label); if (cls) el.className = cls; el.oninput = () => { p[key] = el.value; }; return el; };
+    const del = document.createElement("button"); del.type = "button"; del.className = "icon"; del.textContent = "×"; del.setAttribute("aria-label", "Quitar plan"); del.onclick = () => { S.data.planes.splice(i, 1); plans(); dirty(); };
+    box.append(field("input", "icono", "Emoji", "e"), field("input", "titulo", "Título"), del, field("textarea", "texto", "Descripción"));
+    $("#planes").append(box);
+  });
+}
+function collect() { ["saludo", "mensaje", "carta", "final"].forEach(k => { S.data[k] = $("#" + k).value; }); return S.data; }
+$("#panel").addEventListener("input", e => { if (e.target.id !== "token") dirty(); if (e.target.id === "kNy") waLink(); });
+$("#addPlan").onclick = () => { S.data.planes.push({icono: "✨", titulo: "", texto: ""}); plans(); dirty(); };
+$$("[data-edit]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.edit); i.readOnly = !i.readOnly; b.textContent = i.readOnly ? "✏️" : "✓"; if (!i.readOnly) { i.focus(); i.select(); } });
+$("#connect").onclick = async () => {
+  const t = $("#token").value.trim(), m = $("#ghMsg"); if (!t) return; m.textContent = "Probando la llave..."; const old = S.token; S.token = t;
+  try { const repo = await gh(""); if (repo.permissions && !repo.permissions.push) throw new Error("Esa llave no puede escribir en " + GH.repo + "."); $("#token").value = ""; m.textContent = ""; ghState(); dirty(); }
+  catch (e) { S.token = old; m.textContent = e.message; }
+};
+$("#ghChange").onclick = () => { S.token = ""; ghState(); };
+
+/* ---------- Vista previa y salida ---------- */
+$("#preview").onclick = () => { sessionStorage.setItem("vista", JSON.stringify(collect())); $("#frame").src = "anio.html?v=" + Date.now() + "#vista"; $("#view").classList.remove("hidden"); };
+$("#closeView").onclick = () => { $("#view").classList.add("hidden"); $("#frame").src = "about:blank"; sessionStorage.removeItem("vista"); };
+addEventListener("beforeunload", e => { if (S.dirty) e.preventDefault(); });
+
+/* ---------- Guardar y publicar (un solo commit) ---------- */
+$("#save").onclick = async () => {
+  const xmas = $("#kXmas").value.trim(), ny = $("#kNy").value.trim(), newAdmin = $("#kAdmin").value.trim(), admin = newAdmin || S.pass;
+  if (!S.token) { status("Primero conecta GitHub (arriba)."); $("#cGh").scrollIntoView({behavior: "smooth"}); return; }
+  if (norm(ny).length < 6 || norm(xmas).length < 6) return status("Cada clave debe tener al menos 6 caracteres.");
+  if (newAdmin && norm(newAdmin).length < 6) return status("Tu clave de administrador debe tener al menos 6 caracteres.");
+  if (norm(admin) === norm(ny) || norm(admin) === norm(xmas)) return status("Tu clave de administrador debe ser distinta a las de ella.");
+  const btn = $("#save"); btn.disabled = true; status("Cifrando...");
+  try {
+    const nyRaw = S.nyRaw || crypto.getRandomValues(new Uint8Array(32));
+    const anio = {v: 1, data: await seal(await aes(nyRaw), te.encode(JSON.stringify(collect()))), key: await wrap(nyRaw, ny), admin: await wrap(nyRaw, admin), priv: await wrap(te.encode(JSON.stringify({pass: ny})), admin)};
+    status("Subiendo a GitHub...");
+    const head = (await gh("/git/ref/heads/main")).object.sha, base = (await gh("/git/commits/" + head)).tree.sha;
+    const tree = [{path: "anio.json", mode: "100644", type: "blob", content: JSON.stringify(anio)}];
+    // vault.js (Navidad) solo se toca si cambió una clave o la llave de GitHub
+    if (xmas !== S.savedXmas || newAdmin || S.token !== S.savedToken) {
+      const v = parseVault(await gh("/contents/vault.js?ref=" + head, {raw: true}));
+      if (xmas !== S.savedXmas) v.guest = await wrap(S.xmasRaw, xmas);
+      if (newAdmin) v.admin = await wrap(S.xmasRaw, admin);
+      v.priv = await wrap(te.encode(JSON.stringify({token: S.token, guest: xmas})), admin);
+      tree.push({path: "vault.js", mode: "100644", type: "blob", content: "window.VAULT=" + JSON.stringify(v) + ";\n"});
+    }
+    const newTree = (await gh("/git/trees", {method: "POST", body: {base_tree: base, tree}})).sha;
+    const commit = (await gh("/git/commits", {method: "POST", body: {message: "Actualizar sorpresa de Año Nuevo", tree: newTree, parents: [head]}})).sha;
+    await gh("/git/refs/heads/main", {method: "PATCH", body: {sha: commit}});
+    Object.assign(S, {nyRaw, pass: admin, savedXmas: xmas, savedToken: S.token, dirty: false}); $("#kAdmin").value = "";
+    status("Publicado ✓ La web se actualiza en 1 o 2 minutos.");
+  } catch (e) { status(e.message || "No se pudo publicar."); }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>
