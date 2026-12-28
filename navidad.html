@@ -32,24 +32,9 @@ svg{display:block}
 .wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto;position:relative}
 
 /* ---------- Login ---------- */
-#lock{position:fixed;inset:0;z-index:60;display:grid;place-items:safe center;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:max(1.2rem,env(safe-area-inset-top)) 1.5rem max(1.5rem,env(safe-area-inset-bottom));transition:opacity .9s ease,transform 1.1s cubic-bezier(.7,0,.2,1),visibility 1s}
-#lock.out{opacity:0;transform:scale(1.15);visibility:hidden}
-.lockbox{position:relative;width:min(420px,100%);text-align:center;display:grid;justify-items:center;gap:1.1rem}
-.rune{width:min(250px,62vw,30vh);aspect-ratio:1;position:relative;margin-bottom:.4rem}
-.rune svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.rune .r1{animation:spin 40s linear infinite}
-.rune .r2{animation:spin 26s linear infinite reverse}
-.rune .core{filter:drop-shadow(0 0 18px rgba(61,255,154,.65));animation:pulse 3.2s ease-in-out infinite}
-.rune.flash .core{animation:flash .9s ease forwards}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{opacity:.75;transform:scale(.97)}}
 @keyframes flash{40%{transform:scale(1.25);filter:drop-shadow(0 0 40px #3dff9a) brightness(2)}100%{transform:scale(.6);opacity:0}}
-.rune svg,.rune .core{transform-origin:50% 50%}
-.lockbox h1{font-family:var(--serif);font-weight:700;letter-spacing:.12em;font-size:clamp(1.3rem,5vw,1.7rem);text-transform:uppercase;text-shadow:0 0 24px rgba(61,255,154,.45)}
-.lockbox p{color:var(--muted);font-size:.92rem;max-width:32ch}
-.keyrow{display:flex;gap:.5rem;width:100%;margin-top:.4rem}
-.keyrow input{flex:1;font:600 16px var(--sans);letter-spacing:.08em;text-align:center;color:var(--cream);background:rgba(2,20,12,.65);border:1.5px solid rgba(61,255,154,.35);border-radius:999px;padding:.95rem 1.2rem;outline:0;transition:border-color .3s,box-shadow .3s}
-.keyrow input:focus{border-color:var(--glow);box-shadow:0 0 0 4px rgba(61,255,154,.15),0 0 30px rgba(61,255,154,.25)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:52px;padding:.85rem 1.5rem;border-radius:999px;font-weight:700;letter-spacing:.04em;transition:transform .25s,box-shadow .25s,background .25s;white-space:nowrap}
 .btn-g{background:linear-gradient(135deg,#2be38a,#0e8a4c);color:#02170c;box-shadow:0 10px 30px rgba(43,227,138,.35)}
 .btn-g:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(43,227,138,.5)}
@@ -59,30 +44,9 @@ svg{display:block}
 .shake{animation:shake .5s}
 @keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 
-#sndHint{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;padding:.55rem 1rem;border-radius:99px;background:rgba(3,17,11,.75);border:1px solid rgba(61,255,154,.35);color:#cfeedd;font-size:.8rem;letter-spacing:.02em;white-space:nowrap;animation:sndP 2.2s ease-in-out infinite;transition:opacity .5s;pointer-events:none}
-#sndHint.off{opacity:0}
-#lockSnd{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:61;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#f2c45a;background:rgba(3,17,11,.7);border:1px solid rgba(242,196,90,.45);cursor:pointer;transition:transform .2s,opacity .4s}
-#lockSnd:hover{transform:scale(1.08)}#lockSnd .s-off{display:none}#lockSnd.off .s-on{display:none}#lockSnd.off .s-off{display:block}#lockSnd.off{color:#9fb8aa;border-color:rgba(159,184,170,.35)}#lockSnd.gone,#lock.out #lockSnd{opacity:0;pointer-events:none}
-@media (max-width:600px){#sndHint{top:max(70px,calc(env(safe-area-inset-top) + 64px))}}
 @keyframes sndP{50%{box-shadow:0 0 18px rgba(61,255,154,.45)}}
-.lcount{display:grid;gap:.6rem;justify-items:center;width:100%}
-.lcount small{font-family:var(--serif);letter-spacing:.28em;font-size:.7rem;color:var(--gold);text-transform:uppercase}
-.ld{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;width:100%}
-.ld div{background:rgba(2,20,12,.65);border:1px solid rgba(61,255,154,.25);border-radius:14px;padding:.7rem .2rem;box-shadow:inset 0 0 20px rgba(61,255,154,.06)}
-.ld b{display:block;font-family:var(--serif);font-size:clamp(1.5rem,6vw,2.1rem);line-height:1;color:#fff7df;font-variant-numeric:tabular-nums;text-shadow:0 0 16px rgba(242,196,90,.35)}
-.ld span{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.ld b.tick{animation:tick .45s ease}
 @keyframes tick{0%{transform:translateY(-6px);opacity:.4}100%{transform:none;opacity:1}}
-.xmas{display:grid;justify-items:center;gap:.3rem}
-.xmas span{font-family:var(--serif);font-weight:900;font-size:clamp(2rem,9vw,3rem);line-height:1;background:linear-gradient(100deg,#b8862f,#f2c45a 35%,#fff 50%,#f2c45a 65%,#b8862f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.4s ease-in-out infinite,pop .9s cubic-bezier(.2,1.5,.4,1)}
-.xmas small{color:#9dffcc;font-size:.92rem}
 @keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
-.vprog{width:100%;display:grid;gap:.35rem;justify-items:center;transition:opacity .5s}
-.vprog.done{opacity:0;height:0;overflow:hidden}
-.vprog i{display:block;width:70%;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
-.vprog b{display:block;height:100%;width:3%;background:linear-gradient(90deg,#1fd17a,#f2c45a);border-radius:4px;transition:width .3s}
-.vprog span{font-size:.75rem;color:var(--muted)}
-@media (max-height:900px){.lockbox{gap:.8rem}.lockbox h1{font-size:clamp(1.15rem,4.6vw,1.5rem)}.ld div{padding:.5rem .2rem}.ld b{font-size:clamp(1.3rem,5.4vw,1.8rem)}}
 /* ---------- Guirnalda y bastones ---------- */
 .top{position:absolute;inset:0 0 auto;height:200px;pointer-events:none;z-index:2}
 .garland{position:absolute;left:0;right:0;top:0;width:100%;height:110px}
@@ -460,44 +424,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="cards" id="cards" aria-hidden="true"></div>
 
-<!-- ============ INGRESO CON CLAVE ============ -->
-<section id="lock" aria-label="Ingreso">
-  <form class="lockbox" id="lockForm" autocomplete="off">
-    <div class="rune" id="rune">
-      <svg class="r1" viewBox="0 0 200 200" aria-hidden="true">
-        <defs><path id="cp" d="M100 100m-86 0a86 86 0 1 1 172 0a86 86 0 1 1-172 0"/></defs>
-        <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(61,255,154,.55)" stroke-width="1"/>
-        <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(61,255,154,.35)" stroke-width="1" stroke-dasharray="2 6"/>
-        <text font-family="Cinzel" font-size="10" fill="#9dffcc"><textPath href="#cp" textLength="528" lengthAdjust="spacing">FELIZ NAVIDAD ✦ SOLO PARA TI ✦ FELIZ NAVIDAD ✦ SOLO PARA TI ✦</textPath></text>
-      </svg>
-      <svg class="r2" viewBox="0 0 200 200" aria-hidden="true">
-        <polygon points="100,30 160.6,135 39.4,135" fill="none" stroke="rgba(242,196,90,.6)" stroke-width="1.2"/>
-        <polygon points="100,170 39.4,65 160.6,65" fill="none" stroke="rgba(242,196,90,.6)" stroke-width="1.2"/>
-        <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(242,196,90,.4)" stroke-width="1"/>
-      </svg>
-      <svg class="core" viewBox="0 0 200 200" aria-hidden="true">
-        <path d="M100 58 128 108H112L132 140H68L88 108H72Z" fill="#13a35c"/>
-        <path d="M100 58 128 108H112L132 140H68L88 108H72Z" fill="none" stroke="#9dffcc" stroke-width="1.5"/>
-        <rect x="94" y="140" width="12" height="12" fill="#8a5a2b"/>
-        <path d="M100 44l3.5 7.5 8 .9-6 5.5 1.7 8L100 61.8 92.8 66l1.7-8-6-5.5 8-.9z" fill="#f2c45a"/>
-      </svg>
-    </div>
-    <h1 id="lockTitle">Un regalo te espera</h1>
-    <div class="lcount" id="lcount" aria-live="polite"><small>Se abre en Navidad</small><div class="ld" id="ld"></div></div>
-    <div class="xmas hidden" id="xmasNow"><span>¡Feliz Navidad!</span><small>Ya puedes abrir tu regalo</small></div>
-    <button id="lockSnd" class="off" type="button" aria-label="Activar sonido del inicio"><svg class="s-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="s-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg></button>
-    <div id="sndHint">🔊 Toca la pantalla para activar el sonido</div>
-    <p id="lockHint">Escribe la clave secreta para abrirlo.</p>
-    <div class="keyrow">
-      <input id="key" type="password" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave" required>
-      <button class="btn btn-g" type="submit" id="openBtn">Abrir 🎁</button>
-    </div>
-    <div class="vprog" id="vprog"><i><b id="vbar"></b></i><span id="vtxt">Preparando tu regalo...</span></div>
-    <div class="msg" id="lockMsg" role="status"></div>
-    <button type="button" class="diego" id="diegoBtn"><span>✦</span> Panel</button>
-    <a href="./" style="color:var(--muted);font-size:.85rem">🎆 Volver a Año Nuevo</a>
-  </form>
-</section>
+<p id="loading" style="position:fixed;inset:0;display:grid;place-items:center;color:var(--muted)">Abriendo nuestra Navidad…</p>
 
 <!-- ============ CONTENIDO (se llena solo con la clave correcta) ============ -->
 <main id="app" class="hidden" aria-hidden="true">
@@ -571,7 +498,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
   </section>
   <footer id="foot"></footer>
 </main>
-<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" onclick="location.href='./'" aria-label="Volver a Año Nuevo">🎆 Año Nuevo</button><button type="button" id="goPanel" class="hidden" aria-label="Abrir el panel">✦ Panel</button><button type="button" id="logout" aria-label="Salir y volver a pedir la clave">Salir 🔒</button></nav>
+<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" id="logout" aria-label="Volver a Año Nuevo">🎆 Año Nuevo</button></nav>
 <button class="abtn g hidden" id="backAdm" type="button" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(1rem,env(safe-area-inset-bottom));z-index:56;box-shadow:0 10px 30px rgba(0,0,0,.5)">← Volver al panel</button>
 <div class="music hide" id="music">
   <div class="vol"><input type="range" id="mVol" min="0" max="0.6" step="0.01" aria-label="Volumen de la música"></div>
@@ -634,7 +561,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
         <label class="af">Tu nombre<input id="aDe"></label>
         <label class="af">Inicial de ella en el corazón<input id="aIni" maxlength="1" placeholder="Y"></label>
         <label class="af">Juntos desde<input id="aDesde" type="date"></label>
-        <label class="af">Su clave funciona desde<input id="aOpen" type="datetime-local"></label>
+        <label class="af hidden">Su clave funciona desde<input id="aOpen" type="datetime-local"></label>
         <label class="af">Frase final<input id="aFinal"></label>
       </div>
       <label class="af">Frase debajo del título<input id="aSub"></label>
@@ -679,16 +606,11 @@ const mobile = matchMedia("(max-width: 700px)").matches, fine = matchMedia("(hov
 
 /* ===================== CARGA DEL REGALO EN SEGUNDO PLANO ===================== */
 const vaultReady = (async () => {
-  const bar = document.getElementById("vbar"), txt = document.getElementById("vtxt");
   try {
     const r = await fetch("vault.js", {cache: "no-cache"}); if (!r.ok) throw new Error(r.status);
-    const total = +(r.headers.get("content-length") || 0) * 1.32, rd = r.body && r.body.getReader ? r.body.getReader() : null; let text = "";
-    if (rd) { const dec = new TextDecoder(), parts = []; let got = 0; for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(dec.decode(value, {stream: true})); got += value.length; if (total) { const pc = Math.min(99, got / total * 100); bar.style.width = pc + "%"; txt.textContent = "Preparando tu regalo... " + Math.round(pc) + "%"; } } parts.push(dec.decode()); text = parts.join(""); }
-    else text = await r.text();
-    const s = text.indexOf("{"), e = text.lastIndexOf("}"); window.VAULT = JSON.parse(text.slice(s, e + 1));
-    bar.style.width = "100%"; txt.textContent = "Listo"; setTimeout(() => document.getElementById("vprog").classList.add("done"), 400);
+    const text = await r.text(); window.VAULT = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     return true;
-  } catch (err) { txt.textContent = "No se pudo cargar el regalo. Revisa tu conexión y recarga la página."; return false; }
+  } catch (err) { const l = document.getElementById("loading"); if (l) l.textContent = "No se pudo cargar. Revisa tu conexión y recarga."; return false; }
 })();
 
 /* ===================== CIFRADO (AES-GCM + PBKDF2) ===================== */
@@ -1186,7 +1108,6 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&
 try { history.scrollRestoration = "manual"; } catch (e) {}
 const toTop = () => { if (window.lenis) lenis.scrollTo(0, {immediate: true, force: true}); scrollTo(0, 0); };
 function start() {
-  LockAudio.stop();
   if (started) return; started = true;
   $$("[data-split]").forEach(split); buildTop();
   const go3d = () => initTree3D().then(api => { T3 = api; T3.setGifts(DATA.gifts); }).catch(err => { console.warn("3D no disponible", err); const c = $("#tree3d"); if (c) c.remove(); $("#treebox").classList.remove("is3d"); buildTree(); renderGifts(); });
@@ -1224,9 +1145,8 @@ function start() {
 let lenis = null;
 function initLenis() { if (lenis || reduce || !window.Lenis || !fine) return; try { lenis = new Lenis({autoRaf: true, lerp: .2, wheelMultiplier: 1.15, smoothWheel: true}); window.lenis = lenis; } catch (e) { lenis = null; } }
 function goTo(el, o = {}) { if (!el) return; if (lenis) { const off = o.center ? -(innerHeight - el.getBoundingClientRect().height) / 2 : (o.offset || 0); lenis.scrollTo(el, {offset: off, duration: 1.1}); } else el.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: o.center ? "center" : "start"}); }
-$("#goPanel").onclick = () => { location.hash = "admin"; };
 $("#goTop").onclick = () => { if (lenis) lenis.scrollTo(0, {duration: 1.4}); else scrollTo({top: 0, behavior: "smooth"}); };
-$("#logout").onclick = () => { try { sessionStorage.removeItem("sk"); } catch (e) {} document.body.style.transition = "opacity .5s"; document.body.style.opacity = "0"; setTimeout(() => location.replace(location.pathname), 500); };
+$("#logout").onclick = () => { location.href = "./"; };
 let navT = 0; addEventListener("scroll", () => { if (navT) return; navT = requestAnimationFrame(() => { navT = 0; $("#topnav").classList.toggle("on", started); }); }, {passive: true});
 
 /* ===================== PROTECCIÓN (sin clic derecho, F12 ni zoom) ===================== */
@@ -1237,70 +1157,20 @@ addEventListener("dragstart", e => { if (!e.target.closest("#aGifts")) e.prevent
 document.addEventListener("gesturestart", e => e.preventDefault());
 addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
 
-/* ===================== SONIDO DEL INICIO: TIC TAC + MÚSICA DE FONDO ===================== */
-const LockAudio = (() => {
-  const bg = new Audio("inicio.mp3"); bg.loop = true; bg.preload = "auto"; bg.volume = .07;
-  let ctx = null, buf = null, raw = null, gBg = null, on = false, dead = false, held = false, muted = false;
-  try { muted = localStorage.getItem("lockMute") === "1"; } catch (e) {}
-  fetch("tick.mp3").then(r => r.ok ? r.arrayBuffer() : null).then(a => { raw = a; decode(); }).catch(() => {});
-  function decode() { if (ctx && raw && !buf) ctx.decodeAudioData(raw.slice(0)).then(b => { buf = b; }).catch(() => {}); }
-  function hint() { const h = $("#sndHint"), b = $("#lockSnd"); if (h) h.classList.toggle("off", on || dead || muted); if (b) { b.classList.toggle("off", muted || !on); b.classList.toggle("gone", dead); b.setAttribute("aria-label", muted || !on ? "Activar sonido del inicio" : "Silenciar sonido del inicio"); } }
-  function start() {
-    if (dead || held || muted) { hint(); return; }
-    try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); gBg = ctx.createGain(); gBg.gain.value = muted ? 0 : .07; ctx.createMediaElementSource(bg).connect(gBg).connect(ctx.destination); bg.volume = 1; decode(); } ctx.resume(); } catch (e) {}
-    bg.play().then(() => { on = true; if (held) bg.pause(); hint(); }).catch(() => {});
-  }
-  function tick() { if (dead || held || muted || !ctx || !buf || ctx.state !== "running") return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(ctx.destination); s.start(); }
-  function fade(then) { const t0 = performance.now(), v0 = gBg ? gBg.gain.value : bg.volume; const st = () => { const k = Math.min(1, (performance.now() - t0) / 700); if (gBg) gBg.gain.value = v0 * (1 - k); else bg.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(st); else { bg.pause(); then && then(); } }; st(); }
-  function hold(h) { if (dead) return; held = h; if (h) { if (document.hidden) bg.pause(); else if (!bg.paused) fade(() => { if (gBg) gBg.gain.value = muted ? 0 : .07; else bg.volume = .07; }); } else if (on && document.body.classList.contains("locked")) start(); }
-  function stop() { if (dead) return; dead = true; hint(); bg.pause(); if (gBg) gBg.gain.value = 0; }
-  function toggle() { if (dead) return; if (muted || !on) { muted = false; try { localStorage.setItem("lockMute", "0"); } catch (e) {} if (gBg) gBg.gain.value = .07; start(); } else { muted = true; try { localStorage.setItem("lockMute", "1"); } catch (e) {} if (gBg) gBg.gain.value = 0; bg.pause(); } hint(); }
-  const kick = e => { if (e && e.target && e.target.closest && e.target.closest("#lockSnd")) return; start(); if (on || dead) ["pointerdown", "keydown", "touchend"].forEach(ev => removeEventListener(ev, kick, true)); };
-  ["pointerdown", "keydown", "touchend"].forEach(ev => addEventListener(ev, kick, true));
-  start(); bg.addEventListener("canplay", () => { if (!on) start(); }, {once: true}); hint();
-  setTimeout(() => { const b = $("#lockSnd"); if (b) b.onclick = toggle; hint(); }, 0);
-  return {tick, stop, hold, start};
+/* ===================== ENTRADA DIRECTA ===================== */
+// La clave se pide en la página de Año Nuevo; aquí solo se usa la llave que quedó guardada en este equipo
+const unlockAt = () => new Date((window.VAULT && VAULT.unlockAt) || "2026-12-25T00:00:00-05:00").getTime();
+const store = (s, k) => { try { return window[s].getItem(k); } catch (e) { return null; } };
+(async () => {
+  if (location.hash === "#admin") { $("#loading").classList.add("hidden"); return; }
+  const sk = store("localStorage", "sk") || store("sessionStorage", "sk");
+  if (!sk) return location.replace("./#clave");
+  if (!await vaultReady) return;
+  try {
+    const raw = fromB64(sk), data = await openData(raw, VAULT.data);
+    MKEY = raw; $("#loading").classList.add("hidden"); render(data); start(); Music.play();
+  } catch (e) { location.replace("./#clave-nueva"); }
 })();
-
-/* ===================== CONTADOR PARA ABRIR ===================== */
-let clockOff = 0, opened = false;
-const unlockAt = () => new Date((typeof VAULT !== "undefined" && VAULT.unlockAt) || "2026-12-25T00:00:00-05:00").getTime();
-const nowT = () => Date.now() + clockOff;
-const isOpen = () => nowT() >= unlockAt();
-fetch(location.pathname + "?t=" + Date.now(), {method: "HEAD", cache: "no-store"}).then(r => { const d = Date.parse(r.headers.get("date")); if (d) clockOff = d - Date.now(); }).catch(() => {});
-let lastLd = "";
-function tickLock() {
-  const left = Math.max(0, unlockAt() - nowT()) / 1000;
-  if (left <= 0) { if (!opened) { opened = true; $("#lcount").classList.add("hidden"); $("#xmasNow").classList.remove("hidden"); $("#lockHint").textContent = "Escribe tu clave secreta"; if (!document.body.classList.contains("locked")) return; for (let i = 0; i < 5; i++) setTimeout(() => FX.firework(), 300 + i * 380); } return; }
-  if (opened) { opened = false; $("#lcount").classList.remove("hidden"); $("#xmasNow").classList.add("hidden"); }
-  const v = [Math.floor(left / 86400), Math.floor(left % 86400 / 3600), Math.floor(left % 3600 / 60), Math.floor(left % 60)], L = ["días", "horas", "min", "seg"];
-  if (!lastLd) $("#ld").innerHTML = v.map((x, i) => `<div><b>${String(x).padStart(2, "0")}</b><span>${L[i]}</span></div>`).join("");
-  else $$("#ld b").forEach((b, i) => { const s = String(v[i]).padStart(2, "0"); if (b.textContent !== s) { b.textContent = s; b.classList.remove("tick"); void b.offsetWidth; b.classList.add("tick"); } });
-  if (lastLd && lastLd !== v.join() && document.body.classList.contains("locked")) LockAudio.tick();
-  lastLd = v.join(); $("#lockHint").textContent = "Tu clave solo funcionará cuando el contador llegue a cero.";
-}
-tickLock(); (function align() { tickLock(); const ms = (unlockAt() - nowT()) % 1000; setTimeout(align, ms > 0 ? ms + 8 : 1000); })();
-
-/* ===================== INGRESO ===================== */
-const SS = {get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }};
-async function enter(data, raw, role) {
-  LockAudio.stop(); MKEY = raw; SS.set("sk", toB64(raw)); SS.set("adm", role === "admin" ? "1" : "0"); $("#goPanel").classList.toggle("hidden", role !== "admin"); render(data); Music.play();
-  $("#rune").classList.add("flash"); FX.spark(innerWidth / 2, innerHeight / 2, ["#3dff9a", "#f2c45a", "#fff", "#9dffcc"], mobile ? 90 : 150, 9, .08, 90, 2.8);
-  setTimeout(() => { $("#lock").classList.add("out"); start(); }, 650);
-}
-$("#lockForm").addEventListener("submit", async e => {
-  e.preventDefault(); const k = $("#key").value, msg = $("#lockMsg"), btn = $("#openBtn"); if (!k.trim()) return; Music.prime();
-  btn.disabled = true; btn.textContent = "Abriendo..."; msg.textContent = "";
-  if (!window.VAULT) { btn.textContent = "Cargando..."; await vaultReady; if (!window.VAULT) { btn.disabled = false; btn.textContent = "Abrir 🎁"; return; } btn.textContent = "Abriendo..."; }
-  const res = await tryUnlock(k);
-  btn.disabled = false; btn.textContent = "Abrir 🎁";
-  if (res && res.role === "guest" && !isOpen()) { msg.style.color = "#ffe3a3"; msg.textContent = "Tu clave es correcta, pero todavía no es la hora. Vuelve cuando el contador llegue a cero 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); return; }
-  msg.style.color = "";
-  if (res && res.role === "admin") admMem = k;
-  if (res) enter(res.data, res.raw, res.role);
-  else { msg.textContent = "Esa no es la clave. Pídesela a quien te mandó el link 🎄"; const f = $("#lockForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); $("#key").select(); }
-});
-(async () => { await vaultReady; tickLock(); const sk = SS.get("sk"); if (sk && typeof VAULT !== "undefined" && (isOpen() || SS.get("adm") === "1")) { $("#goPanel").classList.toggle("hidden", SS.get("adm") !== "1"); try { const raw = fromB64(sk); const data = await openData(raw, VAULT.data); MKEY = raw; render(data); $("#lock").classList.add("out"); start(); const go = () => { Music.play(); removeEventListener("pointerdown", go); }; addEventListener("pointerdown", go); } catch (e) {} } })();
 
 /* ===================== PANEL DE DIEGO ===================== */
 let admMem = "";
@@ -1312,12 +1182,11 @@ const ADM = {raw: null, pass: "", data: null, priv: {token: "", guest: ""}, dirt
 async function sealPriv(pass, obj) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await kek(pass, salt), te.encode(JSON.stringify(obj))); return {salt: toB64(salt), iv: toB64(iv), ct: toB64(new Uint8Array(ct))}; }
 async function openPriv(pass, p) { const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(p.iv)}, await kek(pass, fromB64(p.salt)), fromB64(p.ct)); return JSON.parse(td.decode(pt)); }
 /* El sonido se pausa con la pestaña en segundo plano o con el panel abierto */
-const syncSound = () => { const off = document.hidden || location.hash === "#admin"; Music.hold(off); LockAudio.hold(off); };
+const syncSound = () => { const off = document.hidden || location.hash === "#admin"; Music.hold(off); };
 document.addEventListener("visibilitychange", syncSound);
-const showAdmin = () => { const on = location.hash === "#admin"; syncSound(); if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
-$("#diegoBtn").onclick = () => { location.hash = "admin"; };
+const showAdmin = () => { const on = location.hash === "#admin"; syncSound(); if (on && !admMem) { try { admMem = sessionStorage.getItem("ap") || ""; sessionStorage.setItem("ap", ""); } catch (e) {} } if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
 addEventListener("hashchange", showAdmin); showAdmin();
-$$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); if (started && window.lenis) lenis.start(); });
+$$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; location.href = "./"; });
 const confirmLeave = () => { const d = $("#dockSt"); d.innerHTML = "<b>Tienes cambios sin publicar.</b> Presiona Salir otra vez para salir sin guardar."; if (ADM._warned) return true; ADM._warned = true; return false; };
 $("#admEnter").onclick = async () => {
   const p = $("#admKey").value; if (!p) return; $("#admMsg").textContent = "Verificando..."; if (!window.VAULT) { $("#admMsg").textContent = "Cargando..."; await vaultReady; if (!window.VAULT) { $("#admMsg").textContent = "No se pudo cargar. Recarga la página."; return; } } $("#admEnter").disabled = true;
@@ -1332,7 +1201,7 @@ $("#admEnter").onclick = async () => {
 $("#admKey").addEventListener("keydown", e => { if (e.key === "Enter") $("#admEnter").click(); });
 function ghState() { const ok = !!ADM.priv.token; $("#ghChip").textContent = ok ? "Conectado ✓" : "No conectado"; $("#ghChip").classList.toggle("ok", ok); $("#ghSetup").classList.toggle("hidden", ok); $("#ghDone").classList.toggle("hidden", !ok); }
 function keyState() { const g = $("#aGuest").value.trim() || ADM.priv.guest; $("#curKey").textContent = ADM.priv.guest || "sin definir (escribe una abajo)";
-  $("#aWa").style.display = g ? "" : "none"; $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa de navidad 🎄\nentra aqui: ${location.origin + location.pathname}\ntu clave secreta es: ${g}`); }
+  $("#aWa").style.display = g ? "" : "none"; $("#aWa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa 🎆\nentra aqui: ${location.origin + location.pathname.replace(/navidad\.html$/, "")}\ntu clave secreta es: ${g}`); }
 function fillAdmin() {
   const d = ADM.data; $("#aPara").value = d.para; $("#aDe").value = d.de; $("#aDesde").value = d.desde; $("#aFinal").value = d.final; { const u = new Date(unlockAt() - 5 * 3600000); $("#aOpen").value = u.toISOString().slice(0, 16); } $("#aIni").value = d.ini || "Y"; $("#aSub").value = d.sub; $("#aLetter").value = d.letter;
   renderTiles(); ghState(); keyState(); renderFilmAdm(); renderCharsAdm(); musState(); if (ADM.data.music) $("#musPrev").src = "musica.mp3?v=" + ADM.data.music;
@@ -1370,7 +1239,7 @@ $("#aGifts").addEventListener("dragover", e => { const p = e.target.closest(".pi
 $("#aGifts").addEventListener("dragleave", e => { const p = e.target.closest(".pic"); if (p) p.classList.remove("drag"); });
 $("#aGifts").addEventListener("drop", e => { const p = e.target.closest(".pic"); if (!p) return; e.preventDefault(); setPhoto(+p.closest(".tile").dataset.k, e.dataTransfer.files[0]); });
 const readForm = () => Object.assign(ADM.data, {para: $("#aPara").value.trim() || "Beba", de: $("#aDe").value.trim() || "Diego", desde: $("#aDesde").value || ADM.data.desde, final: $("#aFinal").value.trim(), ini: ($("#aIni").value.trim() || "Y")[0].toUpperCase(), sub: $("#aSub").value.trim(), letter: $("#aLetter").value});
-$("#aPreview").onclick = () => { Music.prime(); render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); Music.play(); if (!started) { $("#lock").classList.add("out"); start(); } toTop(); $("#backAdm").classList.remove("hidden"); };
+$("#aPreview").onclick = () => { Music.prime(); render(structuredClone(readForm())); history.replaceState(null, "", location.pathname); showAdmin(); Music.play(); $("#loading").classList.add("hidden"); if (!started) start(); toTop(); $("#backAdm").classList.remove("hidden"); };
 $("#backAdm").onclick = () => { $("#backAdm").classList.add("hidden"); location.hash = "admin"; };
 async function ghCheck(tok) { const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, {headers: ghHead(tok), cache: "no-store"}); if (!r.ok) return "La llave no funciona (código " + r.status + "). Revisa que marcaste el repositorio " + GH.repo + "."; const j = await r.json(); if (!j.permissions || !j.permissions.push) return "La llave no tiene permiso de escritura. En Contents elige Read and write."; return ""; }
 $("#ghConnect").onclick = async () => { const tok = $("#ghTok").value.trim(), m = $("#ghMsg"); if (!tok) return; m.style.color = "var(--muted)"; m.textContent = "Probando la llave...";
