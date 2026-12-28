@@ -1214,11 +1214,11 @@ const LockAudio = (() => {
   function start() {
     if (dead || held || muted) { hint(); return; }
     try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); gBg = ctx.createGain(); gBg.gain.value = muted ? 0 : .07; ctx.createMediaElementSource(bg).connect(gBg).connect(ctx.destination); bg.volume = 1; decode(); } ctx.resume(); } catch (e) {}
-    bg.play().then(() => { on = true; hint(); }).catch(() => {});
+    bg.play().then(() => { on = true; if (held) bg.pause(); hint(); }).catch(() => {});
   }
   function tick() { if (dead || held || muted || !ctx || !buf || ctx.state !== "running") return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(ctx.destination); s.start(); }
   function fade(then) { const t0 = performance.now(), v0 = gBg ? gBg.gain.value : bg.volume; const st = () => { const k = Math.min(1, (performance.now() - t0) / 700); if (gBg) gBg.gain.value = v0 * (1 - k); else bg.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(st); else { bg.pause(); then && then(); } }; st(); }
-  function hold(h) { if (dead) return; held = h; if (h) { if (!bg.paused) fade(() => { if (gBg) gBg.gain.value = muted ? 0 : .07; else bg.volume = .07; }); } else if (on && document.body.classList.contains("locked")) start(); }
+  function hold(h) { if (dead) return; held = h; if (h) { if (document.hidden) bg.pause(); else if (!bg.paused) fade(() => { if (gBg) gBg.gain.value = muted ? 0 : .07; else bg.volume = .07; }); } else if (on && document.body.classList.contains("locked")) start(); }
   function stop() { if (dead) return; dead = true; hint(); bg.pause(); if (gBg) gBg.gain.value = 0; }
   function toggle() { if (dead) return; if (muted || !on) { muted = false; try { localStorage.setItem("lockMute", "0"); } catch (e) {} if (gBg) gBg.gain.value = .07; start(); } else { muted = true; try { localStorage.setItem("lockMute", "1"); } catch (e) {} if (gBg) gBg.gain.value = 0; bg.pause(); } hint(); }
   const kick = e => { if (e && e.target && e.target.closest && e.target.closest("#lockSnd")) return; start(); if (on || dead) ["pointerdown", "keydown", "touchend"].forEach(ev => removeEventListener(ev, kick, true)); };
@@ -1277,7 +1277,10 @@ $("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=
 const ADM = {raw: null, pass: "", data: null, priv: {token: "", guest: ""}, dirty: false};
 async function sealPriv(pass, obj) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name: "AES-GCM", iv}, await kek(pass, salt), te.encode(JSON.stringify(obj))); return {salt: toB64(salt), iv: toB64(iv), ct: toB64(new Uint8Array(ct))}; }
 async function openPriv(pass, p) { const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(p.iv)}, await kek(pass, fromB64(p.salt)), fromB64(p.ct)); return JSON.parse(td.decode(pt)); }
-const showAdmin = () => { const on = location.hash === "#admin"; Music.hold(on); LockAudio.hold(on); if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
+/* El sonido se pausa con la pestaña en segundo plano o con el panel abierto */
+const syncSound = () => { const off = document.hidden || location.hash === "#admin"; Music.hold(off); LockAudio.hold(off); };
+document.addEventListener("visibilitychange", syncSound);
+const showAdmin = () => { const on = location.hash === "#admin"; syncSound(); if (on && !ADM.raw && admMem) { $("#admKey").value = admMem; setTimeout(() => $("#admEnter").click(), 30); } $("#admin").classList.toggle("on", on); document.body.classList.toggle("adm-open", on); window.PAUSED = on; if (window.lenis) on ? lenis.stop() : lenis.start(); if (on && !ADM.raw) setTimeout(() => $("#admKey").focus(), 50); };
 $("#diegoBtn").onclick = () => { location.hash = "admin"; };
 addEventListener("hashchange", showAdmin); showAdmin();
 $$("[data-admclose]").forEach(b => b.onclick = () => { if (ADM.dirty && !confirmLeave()) return; history.replaceState(null, "", location.pathname + location.search); showAdmin(); if (started && window.lenis) lenis.start(); });
