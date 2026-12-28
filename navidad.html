@@ -498,7 +498,7 @@ body.adm-open #smoke,body.adm-open #fx,body.adm-open #app,body.adm-open #lock,bo
   </section>
   <footer id="foot"></footer>
 </main>
-<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" id="logout" aria-label="Volver a Año Nuevo">🎆 Año Nuevo</button></nav>
+<nav class="topnav hidden" id="topnav" aria-label="Navegación"><button type="button" id="goTop" aria-label="Volver al inicio">↑ Inicio</button><button type="button" id="logout" aria-label="Salir y volver a Año Nuevo">← Salir</button></nav>
 <button class="abtn g hidden" id="backAdm" type="button" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(1rem,env(safe-area-inset-bottom));z-index:56;box-shadow:0 10px 30px rgba(0,0,0,.5)">← Volver al panel</button>
 <div class="music hide" id="music">
   <div class="vol"><input type="range" id="mVol" min="0" max="0.6" step="0.01" aria-label="Volumen de la música"></div>
@@ -1146,7 +1146,7 @@ let lenis = null;
 function initLenis() { if (lenis || reduce || !window.Lenis || !fine) return; try { lenis = new Lenis({autoRaf: true, lerp: .2, wheelMultiplier: 1.15, smoothWheel: true}); window.lenis = lenis; } catch (e) { lenis = null; } }
 function goTo(el, o = {}) { if (!el) return; if (lenis) { const off = o.center ? -(innerHeight - el.getBoundingClientRect().height) / 2 : (o.offset || 0); lenis.scrollTo(el, {offset: off, duration: 1.1}); } else el.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: o.center ? "center" : "start"}); }
 $("#goTop").onclick = () => { if (lenis) lenis.scrollTo(0, {duration: 1.4}); else scrollTo({top: 0, behavior: "smooth"}); };
-$("#logout").onclick = () => { location.href = "./"; };
+$("#logout").onclick = () => { try { sessionStorage.removeItem("sk"); } catch (e) {} location.href = "./"; };
 let navT = 0; addEventListener("scroll", () => { if (navT) return; navT = requestAnimationFrame(() => { navT = 0; $("#topnav").classList.toggle("on", started); }); }, {passive: true});
 
 /* ===================== PROTECCIÓN (sin clic derecho, F12 ni zoom) ===================== */
@@ -1163,13 +1163,13 @@ const unlockAt = () => new Date((window.VAULT && VAULT.unlockAt) || "2026-12-25T
 const store = (s, k) => { try { return window[s].getItem(k); } catch (e) { return null; } };
 (async () => {
   if (location.hash === "#admin") { $("#loading").classList.add("hidden"); return; }
-  const sk = store("localStorage", "sk") || store("sessionStorage", "sk");
-  if (!sk) return location.replace("./#clave");
+  const sk = store("sessionStorage", "sk");
+  if (!sk) return location.replace("./#navidad");
   if (!await vaultReady) return;
   try {
     const raw = fromB64(sk), data = await openData(raw, VAULT.data);
     MKEY = raw; $("#loading").classList.add("hidden"); render(data); start(); Music.play();
-  } catch (e) { location.replace("./#clave-nueva"); }
+  } catch (e) { location.replace("./#navidad"); }
 })();
 
 /* ===================== PANEL DE DIEGO ===================== */
