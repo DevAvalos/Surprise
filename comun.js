@@ -26,6 +26,12 @@ const DEFAULT_ANIO = {
   mensaje: "Cerramos el 2026 juntos y empezamos el 2027 de la mano.",
   uvas: ["Que nunca nos falten las risas", "Salud para ti y para los tuyos", "Más abrazos largos", "Paciencia cuando algo nos cueste", "Que logres lo que te propongas", "Más paseos juntos",
     "Muchas noches de película", "Hablar siempre, sin guardarnos nada", "Celebrar cada 26", "Recuerdos nuevos que contar", "Crecer juntos", "Que sigamos eligiéndonos"],
+  viaje: [
+    {icono: "💫", titulo: "Donde empezó todo", texto: "Un 26 que lo cambió todo.", foto: ""},
+    {icono: "🍜", titulo: "Nuestras salidas", texto: "Cada lugar al que fuimos ya es un poco nuestro.", foto: ""},
+    {icono: "🎬", titulo: "Noches de película", texto: "La galaxia muy lejana se ve mejor contigo al lado.", foto: ""},
+    {icono: "🎄", titulo: "Nuestra Navidad", texto: "La primera de muchas.", foto: ""}
+  ],
   planes: [
     {icono: "🎂", titulo: "Cada 26", texto: "Seguir celebrando nuestro día, mes a mes."},
     {icono: "💞", titulo: "Primer aniversario", texto: "Un año juntos, y lo vamos a celebrar bonito."},
