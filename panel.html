@@ -22,6 +22,7 @@ input,textarea{width:100%;font:16px var(--sans);color:var(--ink);background:#080
 input:focus,textarea:focus{border-color:var(--gold)}
 input[readonly]{color:var(--gold);font-weight:700;letter-spacing:.08em;border-style:dashed;border-color:var(--line)}
 textarea{min-height:200px;resize:vertical}
+textarea.short{min-height:74px}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .row>input{flex:1;width:auto}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.5rem 1.1rem;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 .85rem var(--sans);cursor:pointer;text-decoration:none;transition:transform .12s}
@@ -34,7 +35,8 @@ button:disabled{opacity:.6;cursor:wait}
 .plan{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:.5rem;padding-bottom:.7rem;border-bottom:1px solid var(--line)}
 .plan textarea{grid-column:1/-1;min-height:64px}
 .plan .e{text-align:center}
-.shot{grid-column:1/-1;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.shot{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding-bottom:.6rem;border-bottom:1px solid var(--line)}
+.shot b{flex:1;min-width:110px}
 .shot img{width:64px;height:64px;border-radius:50%;object-fit:cover}
 .shot input{display:none}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:.7rem 1rem max(.7rem,env(safe-area-inset-bottom));background:#0d0b07;border-top:1px solid var(--line)}
@@ -90,33 +92,18 @@ button:disabled{opacity:.6;cursor:wait}
   </section>
 
   <section class="card">
-    <h2>Portada de la sorpresa</h2>
-    <label>Saludo<input id="saludo"></label>
-    <label>Mensaje<input id="mensaje"></label>
+    <h2>Intro (estilo saga)</h2>
+    <label>Frase azul<textarea id="frase" class="short"></textarea></label>
+    <label>Título grande (cada renglón es una línea)<textarea id="titulo" class="short"></textarea></label>
+    <label>Episodio<input id="episodio"></label>
+    <label>Subtítulo<input id="subtitulo"></label>
+    <label>Texto que sube (deja una línea en blanco entre párrafos)<textarea id="texto"></textarea></label>
   </section>
 
   <section class="card">
-    <h2>Viaje en nave: nuestros recuerdos</h2>
-    <small>Cada parada es un planeta. Las fotos se suben cifradas. El último planeta (2027) sale solo.</small>
+    <h2>Fotos de los planetas</h2>
+    <small>Cada foto aparece sobre su planeta. Se suben cifradas.</small>
     <div id="viaje" style="display:grid;gap:.7rem"></div>
-    <div class="row"><button type="button" id="addStop">＋ Agregar recuerdo</button></div>
-  </section>
-
-  <section class="card">
-    <h2>12 uvas, 12 deseos</h2>
-    <div id="uvas" style="display:grid;gap:.5rem"></div>
-  </section>
-
-  <section class="card">
-    <h2>Lo que haremos en 2027</h2>
-    <div id="planes" style="display:grid;gap:.7rem"></div>
-    <div class="row"><button type="button" id="addPlan">＋ Agregar plan</button></div>
-  </section>
-
-  <section class="card">
-    <h2>Carta y frase final</h2>
-    <label>Carta<textarea id="carta"></textarea></label>
-    <label>Frase final<input id="final"></label>
   </section>
 </main>
 
@@ -163,9 +150,9 @@ $("#login").addEventListener("submit", async e => {
     let data = structuredClone(DEFAULT_ANIO), nyRaw = null, np = {};
     if (anio) {
       nyRaw = await tryUnwrap(anio.admin, pass); np = await priv(anio.priv);
-      if (nyRaw) Object.assign(data, JSON.parse(td.decode(await open_(await aes(nyRaw), anio.data))));
+      if (nyRaw) { const saved = JSON.parse(td.decode(await open_(await aes(nyRaw), anio.data))); data = {intro: {...data.intro, ...saved.intro}, fotos: {...saved.fotos}}; }
     }
-    Object.assign(S, {pass, xmasRaw, nyRaw, token: vp.token || "", savedToken: vp.token || "", xmas: vp.guest || "", savedXmas: vp.guest || "", data, photos: {}, fresh: new Set(), saved: new Set(data.viaje.map(v => v.foto).filter(Boolean))});
+    Object.assign(S, {pass, xmasRaw, nyRaw, token: vp.token || "", savedToken: vp.token || "", xmas: vp.guest || "", savedXmas: vp.guest || "", data, photos: {}, fresh: new Set(), saved: new Set(Object.values(data.fotos).filter(Boolean))});
     $("#kXmas").value = S.xmas; $("#kNy").value = np.pass || S.xmas;
     fill(); ghState(); waLink(); loadPhotos();
     $("#login").classList.add("hidden"); $("#panel").classList.remove("hidden"); $("#dock").classList.remove("hidden");
@@ -177,36 +164,29 @@ $("#login").addEventListener("submit", async e => {
 function ghState() { const ok = !!S.token; $("#ghChip").textContent = ok ? "Conectado ✓" : "No conectado"; $("#ghChip").classList.toggle("ok", ok); $("#ghSetup").classList.toggle("hidden", ok); $("#ghDone").classList.toggle("hidden", !ok); }
 function waLink() { $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(`mi amor te tengo una sorpresa 🎆\nentra aqui: ${new URL("./", location.href).href}\ntu clave para Año Nuevo es: ${$("#kNy").value}`); }
 const dirty = () => { S.dirty = true; status("Tienes cambios sin publicar."); };
-function fill() {
-  const d = S.data;
-  ["saludo", "mensaje", "carta", "final"].forEach(k => { $("#" + k).value = d[k]; });
-  $("#uvas").innerHTML = "";
-  for (let i = 0; i < 12; i++) { const inp = document.createElement("input"); inp.value = d.uvas[i] || ""; inp.placeholder = "Deseo " + (i + 1); inp.setAttribute("aria-label", "Deseo " + (i + 1)); inp.oninput = () => { d.uvas[i] = inp.value; }; $("#uvas").append(inp); }
-  plans(); stops();
-}
+const INTRO = ["frase", "titulo", "episodio", "subtitulo", "texto"];
+const PLANETS = ["Endor", "Kamino", "Tatooine", "Hoth", "Coruscant", "Geonosis", "Mustafar"];
+function fill() { INTRO.forEach(k => { $("#" + k).value = S.data.intro[k]; }); stops(); }
 function stops() {
   $("#viaje").innerHTML = "";
-  const list = S.data.viaje;
-  list.forEach((v, i) => {
-    const box = document.createElement("div"); box.className = "plan";
-    const field = (tag, key, label, cls) => { const el = document.createElement(tag); el.value = v[key] || ""; el.placeholder = label; el.setAttribute("aria-label", label); if (cls) el.className = cls; el.oninput = () => { v[key] = el.value; }; return el; };
-    const button = (text, label, cls, run) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = text; b.setAttribute("aria-label", label); b.onclick = () => { run(); stops(); dirty(); }; return b; };
-    const shot = document.createElement("div"); shot.className = "shot";
-    if (v.foto && S.photos[v.foto]) { const img = document.createElement("img"); img.src = S.photos[v.foto]; img.alt = ""; shot.append(img); }
-    const pick = document.createElement("label"); pick.className = "btn"; pick.textContent = v.foto ? "📷 Cambiar foto" : "📷 Subir foto";
+  for (const name of PLANETS) {
+    const id = name.toLowerCase(), photo = S.data.fotos[id];
+    const row = document.createElement("div"); row.className = "shot";
+    if (photo && S.photos[photo]) { const img = document.createElement("img"); img.src = S.photos[photo]; img.alt = ""; row.append(img); }
+    const label = document.createElement("b"); label.textContent = name; row.append(label);
+    const pick = document.createElement("label"); pick.className = "btn"; pick.textContent = photo ? "📷 Cambiar" : "📷 Subir foto";
     const file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; pick.append(file);
     file.onchange = async () => {
       if (!file.files[0]) return; status("Preparando foto...");
-      try { const url = await shrink(file.files[0]), id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join(""); S.photos[id] = url; S.fresh.add(id); v.foto = id; stops(); dirty(); }
+      try { const url = await shrink(file.files[0]), key = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join(""); S.photos[key] = url; S.fresh.add(key); S.data.fotos[id] = key; stops(); dirty(); }
       catch (e) { status("No pude leer esa foto. Prueba con JPG o PNG."); }
     };
-    shot.append(pick);
-    if (v.foto) shot.append(button("Quitar foto", "Quitar foto", "", () => { v.foto = ""; }));
-    if (i) shot.append(button("↑", "Subir de posición", "icon", () => { list.splice(i - 1, 0, ...list.splice(i, 1)); }));
-    box.append(field("input", "icono", "Emoji", "e"), field("input", "titulo", "Lugar o momento"), button("×", "Quitar recuerdo", "icon", () => list.splice(i, 1)), field("textarea", "texto", "Qué recuerdas"), shot);
-    $("#viaje").append(box);
-  });
+    row.append(pick);
+    if (photo) { const del = document.createElement("button"); del.type = "button"; del.className = "icon"; del.textContent = "×"; del.setAttribute("aria-label", "Quitar foto de " + name); del.onclick = () => { delete S.data.fotos[id]; stops(); dirty(); }; row.append(del); }
+    $("#viaje").append(row);
+  }
 }
+const photoIds = () => Object.values(S.data.fotos).filter(Boolean);
 // achica la foto (y de paso borra los datos ocultos como la ubicación)
 async function shrink(file) {
   const bmp = await createImageBitmap(file, {imageOrientation: "from-image"}), k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
@@ -218,28 +198,16 @@ async function shrink(file) {
 async function loadPhotos() {
   if (!S.nyRaw) return;
   const key = await aes(S.nyRaw);
-  await Promise.all(S.data.viaje.filter(v => v.foto && !S.photos[v.foto]).map(async v => {
+  await Promise.all(photoIds().filter(id => !S.photos[id]).map(async id => {
     try {
-      const box = S.token ? JSON.parse(await gh(`/contents/fotos/${v.foto}.json?ref=main`, {raw: true})) : await (await fetch(`fotos/${v.foto}.json`)).json();
-      S.photos[v.foto] = td.decode(await open_(key, box));
+      const box = S.token ? JSON.parse(await gh(`/contents/fotos/${id}.json?ref=main`, {raw: true})) : await (await fetch(`fotos/${id}.json`)).json();
+      S.photos[id] = td.decode(await open_(key, box));
     } catch (e) {}
   }));
   stops();
 }
-function plans() {
-  $("#planes").innerHTML = "";
-  S.data.planes.forEach((p, i) => {
-    const box = document.createElement("div"); box.className = "plan";
-    const field = (tag, key, label, cls) => { const el = document.createElement(tag); el.value = p[key] || ""; el.placeholder = label; el.setAttribute("aria-label", label); if (cls) el.className = cls; el.oninput = () => { p[key] = el.value; }; return el; };
-    const del = document.createElement("button"); del.type = "button"; del.className = "icon"; del.textContent = "×"; del.setAttribute("aria-label", "Quitar plan"); del.onclick = () => { S.data.planes.splice(i, 1); plans(); dirty(); };
-    box.append(field("input", "icono", "Emoji", "e"), field("input", "titulo", "Título"), del, field("textarea", "texto", "Descripción"));
-    $("#planes").append(box);
-  });
-}
-function collect() { ["saludo", "mensaje", "carta", "final"].forEach(k => { S.data[k] = $("#" + k).value; }); return S.data; }
+function collect() { INTRO.forEach(k => { S.data.intro[k] = $("#" + k).value; }); return S.data; }
 $("#panel").addEventListener("input", e => { if (e.target.id !== "token") dirty(); if (e.target.id === "kNy") waLink(); });
-$("#addStop").onclick = () => { S.data.viaje.push({icono: "🪐", titulo: "", texto: "", foto: ""}); stops(); dirty(); };
-$("#addPlan").onclick = () => { S.data.planes.push({icono: "✨", titulo: "", texto: ""}); plans(); dirty(); };
 $$("[data-edit]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.edit); i.readOnly = !i.readOnly; b.textContent = i.readOnly ? "✏️" : "✓"; if (!i.readOnly) { i.focus(); i.select(); } });
 $("#connect").onclick = async () => {
   const t = $("#token").value.trim(), m = $("#ghMsg"); if (!t) return; m.textContent = "Probando la llave..."; const old = S.token; S.token = t;
@@ -249,7 +217,7 @@ $("#connect").onclick = async () => {
 $("#ghChange").onclick = () => { S.token = ""; ghState(); };
 
 /* ---------- Vista previa y salida ---------- */
-$("#preview").onclick = () => { const d = collect(), see = {...d, viaje: d.viaje.map(v => ({...v, src: S.photos[v.foto] || ""}))};
+$("#preview").onclick = () => { const d = collect(), see = {...d, src: Object.fromEntries(Object.entries(d.fotos).map(([planet, id]) => [planet, S.photos[id] || ""]))};
   try { sessionStorage.setItem("vista", JSON.stringify(see)); } catch (e) { sessionStorage.setItem("vista", JSON.stringify(d)); }
   $("#frame").src = "anio.html?v=" + Date.now() + "#vista"; $("#view").classList.remove("hidden"); };
 $("#closeView").onclick = () => { $("#view").classList.add("hidden"); $("#frame").src = "about:blank"; sessionStorage.removeItem("vista"); };
@@ -269,7 +237,7 @@ $("#save").onclick = async () => {
     status("Subiendo a GitHub...");
     const head = (await gh("/git/ref/heads/main")).object.sha, base = (await gh("/git/commits/" + head)).tree.sha;
     const tree = [{path: "anio.json", mode: "100644", type: "blob", content: JSON.stringify(anio)}];
-    const used = new Set(collect().viaje.map(v => v.foto).filter(Boolean)), key = await aes(nyRaw);
+    collect(); const used = new Set(photoIds()), key = await aes(nyRaw);
     for (const id of used) if (S.fresh.has(id)) tree.push({path: `fotos/${id}.json`, mode: "100644", type: "blob", content: JSON.stringify(await seal(key, te.encode(S.photos[id])))});
     for (const id of S.saved) if (!used.has(id)) tree.push({path: `fotos/${id}.json`, mode: "100644", type: "blob", sha: null});
     // vault.js (Navidad) solo se toca si cambió una clave o la llave de GitHub

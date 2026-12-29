@@ -22,24 +22,12 @@ const loadVault = () => fetch("vault.js", {cache: "no-cache"}).then(r => { if (!
 const loadAnio = () => fetch("anio.json", {cache: "no-cache"}).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); });
 
 const DEFAULT_ANIO = {
-  saludo: "Feliz Año Nuevo, mi amor",
-  mensaje: "Cerramos el 2026 juntos y empezamos el 2027 de la mano.",
-  uvas: ["Que nunca nos falten las risas", "Salud para ti y para los tuyos", "Más abrazos largos", "Paciencia cuando algo nos cueste", "Que logres lo que te propongas", "Más paseos juntos",
-    "Muchas noches de película", "Hablar siempre, sin guardarnos nada", "Celebrar cada 26", "Recuerdos nuevos que contar", "Crecer juntos", "Que sigamos eligiéndonos"],
-  viaje: [
-    {icono: "💫", titulo: "Donde empezó todo", texto: "Un 26 que lo cambió todo.", foto: ""},
-    {icono: "🍜", titulo: "Nuestras salidas", texto: "Cada lugar al que fuimos ya es un poco nuestro.", foto: ""},
-    {icono: "🎬", titulo: "Noches de película", texto: "La galaxia muy lejana se ve mejor contigo al lado.", foto: ""},
-    {icono: "🎄", titulo: "Nuestra Navidad", texto: "La primera de muchas.", foto: ""}
-  ],
-  planes: [
-    {icono: "🎂", titulo: "Cada 26", texto: "Seguir celebrando nuestro día, mes a mes."},
-    {icono: "💞", titulo: "Primer aniversario", texto: "Un año juntos, y lo vamos a celebrar bonito."},
-    {icono: "🎬", titulo: "Noches de cine", texto: "Más películas, más canchita, tú a mi lado."},
-    {icono: "🧺", titulo: "Un picnic sin apuro", texto: "Algo rico, pasto y toda la tarde para conversar."},
-    {icono: "🍳", titulo: "Cocinar juntos", texto: "Aunque salga raro, nos lo comemos."},
-    {icono: "🌅", titulo: "Un lugar nuevo", texto: "Conocer algo que ninguno de los dos haya visto."}
-  ],
-  carta: "Mi amor:\n\nGracias por este 2026. Llegaste y lo cambiaste para bien.\n\nPara el 2027 no te prometo que todo sea perfecto, pero sí que voy a estar contigo, escucharte y seguir sorprendiéndote.\n\nFeliz Año Nuevo.\nTe amo.",
-  final: "Que este año sea nuestro"
+  intro: {
+    frase: "Hace no mucho tiempo,\nen una ciudad no tan lejana...",
+    titulo: "Mi bebé\ny yo",
+    episodio: "Episodio 2027",
+    subtitulo: "Un nuevo año",
+    texto: "Corren los últimos días de 2026. Dos viajeros se encontraron en medio de la galaxia y, desde entonces, nada volvió a ser igual.\n\nÉl juró cuidar su sonrisa. Ella, sin proponérselo, se volvió su lugar favorito.\n\nHoy parten juntos rumbo a un año nuevo, cargados de recuerdos, risas y todo lo que les falta por vivir.\n\nSu próximo destino: Naboo. Su próxima misión: seguir eligiéndose."
+  },
+  fotos: {}
 };
