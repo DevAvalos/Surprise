@@ -81,6 +81,9 @@ const Saga = (() => {
 
   /* ---------- Intro ---------- */
   // root: contenedor a pantalla completa. music: <audio> ya desbloqueado; el texto termina de irse cuando acaba la canción
+  let frozen = false;
+  const stopped = () => frozen || document.hidden;
+  const pausa = on => { frozen = on; document.dispatchEvent(new Event("visibilitychange")); };
   function intro(root, text, music) {
     return new Promise(done => {
       let over = false, raf = 0; const anims = [];
@@ -88,8 +91,8 @@ const Saga = (() => {
       root.textContent = ""; root.classList.remove("hidden");
       const sky = make("canvas", "isky"); sky.width = innerWidth; sky.height = innerHeight;
       const skip = make("button", "skip", root, "Saltar intro ⏭"); skip.type = "button";
-      const play = (el, frames, o) => { const a = el.animate(frames, {fill: "both", ...o}); anims.push(a); if (document.hidden) a.pause(); return a; };
-      const hidden = () => { if (document.hidden) { anims.forEach(a => a.playState === "running" && a.pause()); music.pause(); } else { anims.forEach(a => a.playState === "paused" && a.play()); if (musicOn && !music.ended) music.play().catch(() => {}); } };
+      const play = (el, frames, o) => { const a = el.animate(frames, {fill: "both", ...o}); anims.push(a); if (stopped()) a.pause(); return a; };
+      const hidden = () => { if (stopped()) { anims.forEach(a => a.playState === "running" && a.pause()); music.pause(); } else { anims.forEach(a => a.playState === "paused" && a.play()); if (musicOn && !music.ended) music.play().catch(() => {}); } };
       let musicOn = false;
       const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", hidden); anims.forEach(a => a.cancel()); music.pause(); root.classList.add("hidden"); root.textContent = ""; done(sky.width > 300 ? sky : null); };
       skip.onclick = finish;
@@ -104,7 +107,7 @@ const Saga = (() => {
         const widest = Math.max(...lines.map(l => l.width));
         for (const l of lines) { l.style.width = (l.width / widest * 100) + "%"; logo.append(l); }
         // aquí empieza la canción
-        music.currentTime = 0; music.volume = 1; musicOn = true; music.play().catch(() => {});
+        music.currentTime = 0; music.volume = 1; musicOn = true; if (!stopped()) music.play().catch(() => {});
         const total = Math.min(85, music.duration > 30 ? music.duration : 80), delay = 5;
         const end = total - 1.5;   // aquí el texto ya no se distingue: se pasa de una vez a la Tierra
         play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 8000, easing: "cubic-bezier(.2,.5,.4,1)"});
@@ -115,14 +118,14 @@ const Saga = (() => {
         let t = music.currentTime || 0, last = 0;
         const loop = now => {
           if (over) return;
-          if (!document.hidden) {
+          if (!stopped()) {
             t += last ? Math.min(.05, (now - last) / 1000) : 0;
             if (!music.paused) { const off = music.currentTime - t; t += Math.abs(off) > 1 ? off : off * .03; }
             draw((Math.max(t, music.ended ? total : 0) - delay) / (total - delay));
             cv.style.opacity = clip((end - t) / .6);
             music.volume = clip((end - t) / 1.5);
           }
-          last = document.hidden ? 0 : now;
+          last = stopped() ? 0 : now;
           if (t >= end || music.ended) finish(); else raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);
@@ -200,7 +203,7 @@ const Saga = (() => {
       let t = 0, last = 0;
       const loop = now => {
         if (over) return;
-        const dt = last && !document.hidden ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+        const dt = last && !stopped() ? Math.min(.05, (now - last) / 1000) : 0; last = now;
         t = follow(t, dt, clock());
         if (t >= T0 && !launched) { launched = true; onShip(); }
         frame(t);
@@ -298,13 +301,15 @@ const Saga = (() => {
     const loop = now => {
       t = follow(t, last ? Math.min(.05, (now - last) / 1000) : 0, clock()); last = now; frame(t);
       if (t >= END && !told) { told = true; atEnd(); }
-      raf = document.hidden ? 0 : requestAnimationFrame(loop);
+      raf = stopped() ? 0 : requestAnimationFrame(loop);
     };
-    const wake = () => { if (started && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
+    const wake = () => { if (started && !raf && !stopped()) { last = 0; raf = requestAnimationFrame(loop); } };
     document.addEventListener("visibilitychange", wake);
     addEventListener("resize", () => { if (started) size(); });
     let started = false;
-    return {start() { if (!started) { started = true; size(); } wake(); }, restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t, sync(fn) { clock = fn; }};
+    // dónde acaba el "Hemos llegado", para poner debajo el botón de entrada
+    const under = () => (VH * .44 + 145 * Math.min(1, (VW - 50) / title.w)) * u;
+    return {under, start() { if (!started) { started = true; size(); } wake(); }, restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t, sync(fn) { clock = fn; }};
   }
-  return {intro, despegue, viaje, preload, ARRIVE: D + 23.6};
+  return {intro, despegue, viaje, preload, pausa, stopped, ARRIVE: D + 23.6};
 })();

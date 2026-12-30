@@ -14,7 +14,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Libre Franklin","Franklin Gothic Medium",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#view,#intro,#flight{position:fixed;inset:0;width:100%;height:100%;display:block}
+#view,#intro,#flight,#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+#world{z-index:1;background:#000;overflow:hidden;cursor:grab}
 #flight{z-index:2;background:#000}
 #intro{z-index:2;background:#000;overflow:hidden}
 .isky{position:absolute;inset:0;width:100%;height:100%}
@@ -28,6 +29,12 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 #again{position:fixed;z-index:1;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom))}
 #gate{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:1rem;background:#000;color:#b9ab86;text-align:center;padding:1.5rem}
 #gate button{font-size:1.05rem;min-height:56px;padding:0 1.8rem;color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);border:0}
+#pause{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;padding:0;font-size:1.1rem}
+#held{position:fixed;inset:0;z-index:4;display:grid;place-content:center;background:rgba(0,0,0,.35)}
+#resume{width:96px;height:96px;font-size:2.4rem;padding:0 0 0 .2em}
+#enterN{position:fixed;z-index:1;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:1.05rem;min-height:54px;padding:0 1.8rem;color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);border:0;box-shadow:0 0 28px rgba(255,210,90,.55);animation:in .9s both}
+@keyframes in{from{opacity:0}to{opacity:1}}
+#veil{position:fixed;left:-10%;top:-10%;width:120%;height:120%;z-index:3;pointer-events:none;opacity:0}
 .hidden{display:none!important}
 </style>
 </head>
@@ -35,14 +42,21 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 <canvas id="view"></canvas>
 <div id="intro" class="hidden"></div>
 <div id="flight" class="hidden"></div>
+<div id="world" class="hidden"></div>
+<canvas id="veil" class="hidden"></canvas>
+<button id="enterN" class="hidden" type="button">Entrar a Naboo ✨</button>
+<button id="pause" class="hidden" type="button" aria-label="Pausa">⏸︎</button>
+<div id="held" class="hidden"><button id="resume" type="button" aria-label="Continuar">▶︎</button></div>
 <div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar ✨</button><p>Sube el volumen 🔊</p></div>
 <audio id="song" src="viaje/intro-saga.mp3" preload="auto"></audio>
 <audio id="engine" src="viaje/halcon.mp3" preload="auto"></audio>
 <audio id="march" src="viaje/llegada.mp3" preload="auto"></audio>
+<audio id="home" src="viaje/llegada.mp3" preload="auto" loop></audio>
 <button class="out" id="out" type="button">← Salir</button>
 <button id="again" class="hidden" type="button">Ver otra vez 🚀</button>
 <script src="comun.js"></script>
 <script src="viaje.js"></script>
+<script src="naboo.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -58,7 +72,7 @@ async function photo(planet) {
   return r.ok ? td.decode(await open_(photoKey, await r.json())) : null;
 }
 
-const song = $("#song"), engine = $("#engine"), march = $("#march");
+const song = $("#song"), engine = $("#engine"), march = $("#march"), home = $("#home");
 // el segundo de la canción final en el que se llega a Naboo (termina su última nota)
 const LLEGADA = 43.2, DESPEGUE = LLEGADA - Saga.ARRIVE;
 // el navegador solo deja sonar después de un toque: se piden los audios en ese toque
@@ -72,29 +86,59 @@ async function show(d) {
   const text = {...DEFAULT_ANIO.intro, ...d.intro};
   // se van bajando las imágenes del viaje mientras pasa la intro
   ["orbita", "nave-lejos", "nave", "brillo", "endor", "kamino", "tatooine", "hoth", "coruscant", "geonosis", "mustafar", "naboo"].forEach(n => { new Image().src = `viaje/${n}.webp`; });
-  Saga.preload();
-  let trip = null, riding = false, resume = [];
+  Saga.preload(); Naboo.preload().catch(() => {});
+  let trip = null, riding = false, resume = null;
   // el sonido del halcón acompaña bajito a la canción y se apaga al llegar
   const roar = () => { engine.muted = false; engine.volume = .45; engine.currentTime = 0; engine.play().catch(() => {}); };
   const mix = () => { if (riding) { const left = Saga.ARRIVE - trip.time(); engine.volume = .45 * Math.max(0, Math.min(1, left / 5)); if (left <= 0) { riding = false; engine.pause(); } } requestAnimationFrame(mix); };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { resume = [engine, march].filter(a => !a.paused); resume.forEach(a => a.pause()); } else resume.forEach(a => a.play().catch(() => {})); });
+  // al pausar (botón o cambio de pestaña) se recuerda qué sonaba, para seguir en el mismo punto
+  document.addEventListener("visibilitychange", () => {
+    if (Saga.stopped()) { if (!resume) { resume = [engine, march, home].filter(a => !a.paused); resume.forEach(a => a.pause()); } }
+    else if (resume) { resume.forEach(a => a.play().catch(() => {})); resume = null; }
+  });
+  const hold = on => { $("#held").classList.toggle("hidden", !on); $("#pause").textContent = on ? "▶\ufe0e" : "⏸\ufe0e"; Saga.pausa(on); };
+  $("#pause").onclick = () => hold($("#held").classList.contains("hidden"));
+  $("#resume").onclick = () => hold(false);
+  const arrived = () => {
+    $("#again").classList.remove("hidden");
+    const b = $("#enterN"); b.style.top = Math.min(trip.under(), innerHeight - 150) + "px"; b.classList.remove("hidden");
+  };
   const run = async () => {
     const skyImg = await Saga.intro($("#intro"), text, song);
-    march.muted = false; march.currentTime = 0; march.play().catch(() => {});
+    march.muted = false; march.currentTime = 0; if (!Saga.stopped()) march.play().catch(() => {});
     await Saga.despegue($("#flight"), {skyImg, dur: DESPEGUE, clock: playing, onShip: roar, onSkip: () => { march.currentTime = DESPEGUE; }});
   };
   // el viaje se prepara mientras tanto, para que empiece sin ningún hueco
-  const ready = Saga.viaje($("#view"), photo, () => $("#again").classList.remove("hidden"));
+  const ready = Saga.viaje($("#view"), photo, arrived);
   await tap();
+  $("#pause").classList.remove("hidden");
   await run();
   trip = await ready; trip.start();
   trip.sync(() => { const t = playing(); return t === null || t < DESPEGUE - 1 ? null : t - DESPEGUE; });
   riding = true; mix();
   $("#again").onclick = async () => {
-    unlock(); riding = false; engine.pause(); march.pause(); $("#again").classList.add("hidden");
+    unlock(); riding = false; engine.pause(); march.pause(); $("#again").classList.add("hidden"); $("#enterN").classList.add("hidden");
     await run();
-    trip.restart(); $("#again").classList.add("hidden"); riding = true;
+    trip.restart(); $("#again").classList.add("hidden"); $("#enterN").classList.add("hidden"); riding = true;
   };
+  $("#enterN").onclick = async () => {
+    // la música empieza con el mismo toque (el navegador lo exige)
+    riding = false; engine.pause(); march.pause(); home.currentTime = 0; home.play().catch(() => {});
+    for (const id of ["#enterN", "#again", "#pause"]) $(id).classList.add("hidden");
+    // atravesamos las nubes
+    const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
+    await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
+    try { await Naboo.open($("#world"), Saga.stopped); $("#world").classList.remove("hidden"); window.dispatchEvent(new Event("resize")); $("#view").classList.add("hidden"); }
+    catch (e) { console.warn(e); }
+    await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
+    veil.classList.add("hidden"); $("#pause").classList.remove("hidden");
+  };
+}
+// nubes blancas dibujadas para la entrada a Naboo
+function clouds(cv) {
+  const w = cv.width = 480, h = cv.height = Math.round(480 * innerHeight / innerWidth), c = cv.getContext("2d");
+  c.fillStyle = "rgba(214,232,244,.75)"; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { const x = Math.random() * w, y = Math.random() * h, r = 30 + Math.random() * 90, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
 }
 $("#out").onclick = () => { try { sessionStorage.removeItem("ny"); } catch (e) {} leave(); };
 if (preview) $("#out").classList.add("hidden");
