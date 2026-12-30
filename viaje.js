@@ -33,38 +33,49 @@ const Saga = (() => {
   }
 
   /* ---------- Intro ---------- */
-  // root: contenedor a pantalla completa. Devuelve una promesa que termina al acabar o al saltarla
-  function intro(root, text) {
+  // root: contenedor a pantalla completa. music: <audio> ya desbloqueado; el texto termina de irse cuando acaba la canción
+  function intro(root, text, music) {
     return new Promise(done => {
-      let over = false; const anims = [], timers = [];
+      let over = false, raf = 0; const anims = [];
       const make = (tag, cls, parent = root, value) => { const e = document.createElement(tag); e.className = cls; if (value) e.textContent = value; parent.append(e); return e; };
       root.textContent = ""; root.classList.remove("hidden");
       const sky = make("canvas", "isky"); sky.width = innerWidth; sky.height = innerHeight;
       const skip = make("button", "skip", root, "Saltar intro ⏭"); skip.type = "button";
-      const finish = () => { if (over) return; over = true; timers.forEach(clearTimeout); anims.forEach(a => a.cancel()); root.classList.add("hidden"); root.textContent = ""; done(); };
+      const play = (el, frames, o) => { const a = el.animate(frames, {fill: "both", ...o}); anims.push(a); if (document.hidden) a.pause(); return a; };
+      const hidden = () => { if (document.hidden) { anims.forEach(a => a.playState === "running" && a.pause()); music.pause(); } else { anims.forEach(a => a.playState === "paused" && a.play()); if (musicOn && !music.ended) music.play().catch(() => {}); } };
+      let musicOn = false;
+      const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", hidden); anims.forEach(a => a.cancel()); music.pause(); root.classList.add("hidden"); root.textContent = ""; done(); };
       skip.onclick = finish;
-      const play = (el, frames, o) => { const a = el.animate(frames, {fill: "both", ...o}); anims.push(a); return a; };
-      const later = (ms, fn) => timers.push(setTimeout(() => !over && fn(), ms));
+      document.addEventListener("visibilitychange", hidden);
 
       const far = make("p", "far", root, text.frase);
-      play(far, [{opacity: 0}, {opacity: 1, offset: .2}, {opacity: 1, offset: .82}, {opacity: 0}], {duration: 5200});
-      later(5400, async () => {
+      play(far, [{opacity: 0}, {opacity: 1, offset: .2}, {opacity: 1, offset: .82}, {opacity: 0}], {duration: 5200}).onfinish = async () => {
         starfield(sky.getContext("2d"), sky.width, sky.height);
         const lines = await Promise.all(text.titulo.split("\n").filter(Boolean).map(l => word(l, 150)));
         if (over) return;
         const logo = make("div", "logo");
         const widest = Math.max(...lines.map(l => l.width));
         for (const l of lines) { l.style.width = (l.width / widest * 100) + "%"; logo.append(l); }
-        play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 7000, easing: "cubic-bezier(.2,.5,.4,1)"});
-      });
-      later(11200, () => {
-        const stage = make("div", "stage"), roll = make("div", "roll", stage);
+        // aquí empieza la canción
+        music.currentTime = 0; musicOn = true; music.play().catch(() => {});
+        const total = (music.duration > 30 ? music.duration : 80) * 1000;
+        play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 8000, easing: "cubic-bezier(.2,.5,.4,1)"});
+        const stage = make("div", "stage"), plane = make("div", "plane", stage), roll = make("div", "roll", plane);
         make("p", "ep", roll, text.episodio); make("h2", "", roll, text.subtitulo);
         for (const p of text.texto.split(/\n\s*\n/)) make("p", "", roll, p.trim());
-        const from = stage.clientHeight, to = -roll.offsetHeight * .9, ms = (from - to) / Math.max(38, innerHeight * .062) * 1000;
-        play(roll, [{transform: `rotateX(24deg) translateY(${from}px)`}, {transform: `rotateX(24deg) translateY(${to}px)`}], {duration: ms, easing: "linear"}).onfinish = finish;
-      });
-      document.addEventListener("visibilitychange", () => { if (!over) anims.forEach(a => a.playState !== "finished" && (document.hidden ? a.pause() : a.play())); });
+        // del borde de abajo hasta perderse a lo lejos: el último renglón recorre 3 pantallas de profundidad
+        const H = plane.clientHeight, from = H, to = H - 3 * H - roll.offsetHeight, delay = 5000, ms = total - delay;
+        const run = play(roll, [{transform: `translateY(${from}px)`}, {transform: `translateY(${to}px)`}], {duration: ms, delay, easing: "linear"});
+        play(stage, [{opacity: 1}, {opacity: 1, offset: 1 - 3500 / total}, {opacity: 0}], {duration: total});
+        // el reloj lo marca la canción, para que terminen juntos aunque el equipo se trabe
+        const sync = () => {
+          if (over) return;
+          if (!music.paused) { const t = music.currentTime * 1000; for (const a of anims) if (a.playState === "running" && Math.abs(a.currentTime - t) > 250 && a.effect.target !== far) a.currentTime = t; }
+          raf = requestAnimationFrame(sync);
+        };
+        sync();
+        run.onfinish = () => setTimeout(finish, 600);
+      };
     });
   }
 
@@ -162,7 +173,7 @@ const Saga = (() => {
     document.addEventListener("visibilitychange", wake);
     addEventListener("resize", () => { size(); });
     size(); wake();
-    return {restart() { t = 0; told = false; }, skip(to) { t = to; }};
+    return {restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t};
   }
   return {intro, viaje};
 })();
