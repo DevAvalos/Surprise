@@ -51,7 +51,7 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 <audio id="song" src="viaje/intro-saga.mp3" preload="auto"></audio>
 <audio id="engine" src="viaje/halcon.mp3" preload="auto"></audio>
 <audio id="march" src="viaje/llegada.mp3" preload="auto"></audio>
-<audio id="home" src="viaje/llegada.mp3" preload="auto" loop></audio>
+<audio id="home" src="viaje/naboo-musica.mp3" preload="none" loop></audio>
 <button class="out" id="out" type="button">← Salir</button>
 <button id="again" class="hidden" type="button">Ver otra vez 🚀</button>
 <script src="comun.js"></script>
@@ -86,7 +86,7 @@ async function show(d) {
   const text = {...DEFAULT_ANIO.intro, ...d.intro};
   // se van bajando las imágenes del viaje mientras pasa la intro
   ["orbita", "nave-lejos", "nave", "brillo", "endor", "kamino", "tatooine", "hoth", "coruscant", "geonosis", "mustafar", "naboo"].forEach(n => { new Image().src = `viaje/${n}.webp`; });
-  Saga.preload(); Naboo.preload().catch(() => {});
+  Saga.preload(); Naboo.preload();
   let trip = null, riding = false, resume = null;
   // el sonido del halcón acompaña bajito a la canción y se apaga al llegar
   const roar = () => { engine.muted = false; engine.volume = .45; engine.currentTime = 0; engine.play().catch(() => {}); };
@@ -128,8 +128,7 @@ async function show(d) {
     // atravesamos las nubes
     const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
     await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
-    try { await Naboo.open($("#world"), Saga.stopped); $("#world").classList.remove("hidden"); window.dispatchEvent(new Event("resize")); $("#view").classList.add("hidden"); }
-    catch (e) { console.warn(e); }
+    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped); $("#view").classList.add("hidden");
     await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
     veil.classList.add("hidden"); $("#pause").classList.remove("hidden");
   };
