@@ -85,7 +85,7 @@ async function show(d) {
   data = d;
   const text = {...DEFAULT_ANIO.intro, ...d.intro};
   // se van bajando las imágenes del viaje mientras pasa la intro
-  ["orbita", "nave-lejos", "nave", "brillo", "endor", "kamino", "tatooine", "hoth", "coruscant", "geonosis", "mustafar", "naboo"].forEach(n => { new Image().src = `viaje/${n}.webp`; });
+  ["orbita", "nave", "brillo", "endor", "kamino", "tatooine", "hoth", "coruscant", "geonosis", "mustafar", "naboo"].forEach(n => { new Image().src = `viaje/${n}.webp`; });
   Saga.preload(); Naboo.preload();
   let trip = null, riding = false, resume = null;
   // el sonido del halcón acompaña bajito a la canción y se apaga al llegar
