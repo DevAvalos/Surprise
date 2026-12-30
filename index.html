@@ -53,6 +53,9 @@ input:focus{border-color:var(--gold)}
 .chip{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;padding:.55rem 1.1rem;border-radius:999px;border:1px solid rgba(232,185,60,.45);background:rgba(20,17,12,.9);color:var(--ink);font:700 .85rem var(--sans);text-decoration:none;cursor:pointer;transition:transform .12s}
 .hidden{display:none!important}
 #snd{position:fixed;z-index:4;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
+#music{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:.2rem;padding:0 .9rem 0 0;border-radius:999px;border:1px solid rgba(232,185,60,.45);background:rgba(20,17,12,.9)}
+#mbtn{width:44px;height:44px;border:0;background:transparent;font-size:1.15rem;cursor:pointer;color:var(--ink)}
+#vol{width:clamp(70px,20vw,120px);flex:none;padding:0;border:0;background:transparent;accent-color:var(--gold);height:44px}
 .links{display:grid;justify-items:center;gap:.5rem;margin-top:.5rem}
 .links p{font-size:.85rem;color:var(--muted)}
 .links div{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem}
@@ -65,6 +68,8 @@ input:focus{border-color:var(--gold)}
 <canvas id="fx" aria-hidden="true"></canvas>
 <canvas class="city" id="cityFront" aria-hidden="true"></canvas>
 <button class="chip" id="snd" type="button">🔇 Activar tic tac</button>
+<div id="music"><button id="mbtn" type="button" aria-label="Activar o silenciar la música">🔇</button><input id="vol" type="range" min="0" max="100" value="35" aria-label="Volumen de la música"></div>
+<audio id="cantina" src="cantina.mp3" loop preload="auto"></audio>
 <main>
   <p class="kick" id="kick">Falta muy poco</p>
   <h1>2027</h1>
@@ -137,7 +142,7 @@ let cityT = 0, cityW = innerWidth, cityH = innerHeight;
 addEventListener("resize", () => { if (innerWidth === cityW && Math.abs(innerHeight - cityH) < 120) return; clearTimeout(cityT); cityT = setTimeout(() => { cityW = innerWidth; cityH = innerHeight; city(); }, 150); });
 const modalOn = () => $("#modal").classList.contains("on");
 
-addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal,.go")) Fuegos.launch(e.clientX, e.clientY, 2); });
+addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal,.go,#music")) Fuegos.launch(e.clientX, e.clientY, 2); });
 setTimeout(() => Fuegos.auto(modalOn), 400);
 
 /* ---------- Tic tac del contador ---------- */
@@ -150,12 +155,34 @@ async function enable() {
   } catch (e) {}
 }
 $("#snd").onclick = () => { if (on) { on = false; muted = true; label(); } else { muted = false; enable(); } };
-// El navegador no deja sonar solo: el primer toque en la pantalla activa el tic tac
-addEventListener("pointerup", e => { if (!on && !muted && !e.target.closest(".chip,.modal,.go")) enable(); });
 function playTick() {
   if (!on || !buf || document.hidden || audio.state !== "running") return;
   const s = audio.createBufferSource(), g = audio.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(audio.destination); s.start();
 }
+
+/* ---------- Música de la sala de espera ---------- */
+const song = $("#cantina"); let ctxM = null, gain = null, mOff = false, vol = 35;
+try { const v = localStorage.getItem("vol"); if (v !== null) vol = Math.max(0, Math.min(100, +v || 0)); } catch (e) {}
+$("#vol").value = vol;
+const level = () => { if (gain) gain.gain.value = vol / 100; else song.volume = vol / 100; };
+const icon = () => { $("#mbtn").textContent = song.paused || !vol || (ctxM && ctxM.state !== "running") ? "🔇" : "🎵"; };
+function music() {
+  if (mOff || document.hidden) return;
+  // con AudioContext el volumen también funciona en iPhone
+  if (!ctxM && navigator.userActivation && navigator.userActivation.hasBeenActive) try {
+    ctxM = new (window.AudioContext || window.webkitAudioContext)(); gain = ctxM.createGain();
+    ctxM.createMediaElementSource(song).connect(gain).connect(ctxM.destination); song.volume = 1; ctxM.onstatechange = icon;
+  } catch (e) {}
+  if (ctxM) ctxM.resume().then(icon).catch(() => {});
+  level(); song.play().then(icon).catch(icon);
+}
+// suena en cuanto el navegador lo permite (casi siempre, al primer toque)
+for (const ev of ["pointerup", "keydown"]) addEventListener(ev, e => { if (!e.target.closest || !e.target.closest("#music")) music(); });
+$("#mbtn").onclick = () => { const playing = !song.paused && (!ctxM || ctxM.state === "running"); if (playing) { mOff = true; song.pause(); icon(); } else { mOff = false; if (!vol) { vol = 35; $("#vol").value = vol; } music(); } };
+$("#vol").oninput = e => { vol = +e.target.value; try { localStorage.setItem("vol", vol); } catch (x) {} mOff = false; music(); level(); icon(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) song.pause(); else music(); });
+addEventListener("pagehide", () => song.pause()); addEventListener("pageshow", e => { if (e.persisted) music(); });
+music();
 
 /* ---------- Contador (con la hora del servidor, por si el reloj del equipo está mal) ---------- */
 let off = 0, done = false, first = true;

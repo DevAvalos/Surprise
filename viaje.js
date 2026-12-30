@@ -98,10 +98,12 @@ const Saga = (() => {
       skip.onclick = finish;
       document.addEventListener("visibilitychange", hidden);
 
+      const cv = make("canvas", "crawl"); cv.style.opacity = 0;
+      const ready = Promise.all([Promise.all(text.titulo.split("\n").filter(Boolean).map(l => word(l, 150))), new Promise(ok => setTimeout(ok, 700)).then(() => over ? null : crawl(text, cv))]);
       const far = make("p", "far", root, text.frase);
       play(far, [{opacity: 0}, {opacity: 1, offset: .2}, {opacity: 1, offset: .82}, {opacity: 0}], {duration: 5200}).onfinish = async () => {
         starfield(sky.getContext("2d"), sky.width, sky.height);
-        const lines = await Promise.all(text.titulo.split("\n").filter(Boolean).map(l => word(l, 150)));
+        const [lines, draw] = await ready;
         if (over) return;
         const logo = make("div", "logo");
         const widest = Math.max(...lines.map(l => l.width));
@@ -111,9 +113,7 @@ const Saga = (() => {
         const total = Math.min(85, music.duration > 30 ? music.duration : 80), delay = 5;
         const end = total - 1.5;   // aquí el texto ya no se distingue: se pasa de una vez a la Tierra
         play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 8000, easing: "cubic-bezier(.2,.5,.4,1)"});
-        const cv = make("canvas", "crawl");
-        const draw = await crawl(text, cv);
-        if (over) return;
+        root.append(cv);
         // el reloj lo marca la canción, corregido poco a poco para que no dé saltos
         let t = music.currentTime || 0, last = 0;
         const loop = now => {
@@ -135,9 +135,47 @@ const Saga = (() => {
 
   /* ---------- Despegue: la cámara baja hasta la Tierra, la nave sale de abajo a la izquierda y salta ---------- */
   let takeoffArt = null;
-  const preload = () => takeoffArt || (takeoffArt = Promise.all(["orbita", "nave-lejos"].map(n => load(`viaje/${n}.webp`))));
+  const preload = () => takeoffArt || (takeoffArt = Promise.all(["orbita", "nave-lejos"].map(n => load(`viaje/${n}.webp`).then(i => i.decode().catch(() => {}).then(() => i)))));
   // reloj que sigue a la canción sin dar saltos (si no suena, avanza solo)
   const follow = (t, dt, to) => { t += dt; if (to !== null) { const off = to - t; t += Math.abs(off) > .7 ? off : off * .04; } return t; };
+  // el motor del Halcon es toda la franja celeste de atras (puntos medidos sobre la imagen de la nave)
+  const RIM = [[.021, .682], [.072, .793], [.123, .854], [.174, .892], [.225, .922], [.276, .945], [.327, .955], [.378, .956], [.429, .948]];
+  const rim = (x, y, w, h) => RIM.map(([u, v]) => [x + (u - .5) * w, y + (v - .5) * h]);
+  // estela: una cortina de luz que sale de todo el borde, hacia atras del movimiento
+  function engine(c, x, y, w, h, ux, uy, power, t) {
+    const pts = rim(x, y, w, h), n = pts.length - 1, L = w * 1.15 * power;
+    const mx = (pts[0][0] + pts[n][0]) / 2, my = (pts[0][1] + pts[n][1]) / 2;
+    c.save(); c.globalCompositeOperation = "lighter";
+    for (const [len, squeeze, alpha] of [[L, .45, .2], [L * .6, .2, .28], [L * .28, .08, .4]]) {
+      const tail = ([px, py]) => [px + (mx - px) * squeeze - ux * len, py + (my - py) * squeeze - uy * len];
+      const g = c.createLinearGradient(mx, my, mx - ux * len, my - uy * len);
+      g.addColorStop(0, `rgba(150,225,255,${alpha})`); g.addColorStop(.35, `rgba(70,165,255,${alpha * .55})`); g.addColorStop(1, "rgba(40,110,255,0)");
+      c.fillStyle = g; c.beginPath(); c.moveTo(...pts[0]);
+      for (const p of pts) c.lineTo(...p);
+      for (let i = n; i >= 0; i--) c.lineTo(...tail(pts[i]));
+      c.closePath(); c.fill();
+    }
+    // hilos de luz que vibran, repartidos por todo el motor
+    c.lineCap = "round"; c.lineWidth = Math.max(.6, w * .006);
+    for (let k = 0; k < 26; k++) {
+      const s = k / 25 * n, i = Math.min(n - 1, Math.floor(s)), f = s - i;
+      const px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
+      const len = L * (.3 + .45 * Math.abs(Math.sin(k * 12.9 + t * (7 + k % 5))));
+      const g = c.createLinearGradient(px, py, px - ux * len, py - uy * len);
+      g.addColorStop(0, "rgba(200,240,255,.5)"); g.addColorStop(1, "rgba(60,150,255,0)");
+      c.strokeStyle = g; c.beginPath(); c.moveTo(px, py); c.lineTo(px - ux * len, py - uy * len); c.stroke();
+    }
+    c.restore();
+  }
+  // resplandor sobre el borde del motor
+  function glowRim(c, x, y, w, h, flick) {
+    const pts = rim(x, y, w, h);
+    c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
+    for (const [wide, color] of [[.085, "rgba(60,150,255,.12)"], [.045, "rgba(100,200,255,.22)"], [.016, "rgba(220,248,255,.6)"]]) {
+      c.strokeStyle = color; c.lineWidth = Math.max(.8, w * wide * flick); c.beginPath(); c.moveTo(...pts[0]); for (const p of pts) c.lineTo(...p); c.stroke();
+    }
+    c.restore();
+  }
   // skyImg: las estrellas de la intro, para que no haya corte. dur: segundos que dura. clock(): segundo de la canción o null
   async function despegue(root, {skyImg, dur, clock, onShip, onSkip}) {
     const [orbit, shipImg] = await preload();
@@ -157,8 +195,7 @@ const Saga = (() => {
       if (skyImg) sg.drawImage(skyImg, 0, 0, cv.width, cv.height);
       const scale = tall ? Math.max(W * 1.9 / 1344, H * .6 / 756) : Math.max(W / 1344, H / 756), iw = 1344 * scale, ih = 756 * scale;
       const ox = tall ? Math.max(W - iw, Math.min(0, W / 2 - 640 * scale)) : (W - iw) / 2;
-      const earth = canvas(iw * dpr, ih * dpr), eg = earth.getContext("2d"); eg.drawImage(orbit, 0, 0, earth.width, earth.height);
-      eg.globalCompositeOperation = "destination-in"; const fade = eg.createLinearGradient(0, 0, 0, earth.height); fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(.18, "#000"); eg.fillStyle = fade; eg.fillRect(0, 0, earth.width, earth.height);
+      const earth = canvas(iw * dpr, ih * dpr), eg = earth.getContext("2d"); eg.imageSmoothingQuality = "high"; eg.drawImage(orbit, 0, 0, earth.width, earth.height);
       // la nave va de abajo a la izquierda hacia arriba a la derecha, como apunta en la foto: [momento, x, y, tamaño]
       const onPhoto = (x, y) => [ox + x * scale, H - ih + y * scale];
       const spots = tall ? [[-.3 * W, .95 * H], [.36 * W, .72 * H], [.62 * W, .55 * H], [.74 * W, .46 * H], [.8 * W, .41 * H], [.9 * W, .34 * H]]
@@ -174,18 +211,17 @@ const Saga = (() => {
       const frame = t => {
         c.setTransform(1, 0, 0, 1, 0, 0);
         const u = clip(t / 3.2), cam = u * (2 - u);   // arranca de golpe y frena al llegar
-        c.drawImage(sky, 0, -cam * cv.height);
-        c.drawImage(earth, ox * dpr, (H - ih + (1 - cam) * H) * dpr);
+        c.drawImage(sky, 0, Math.round(-cam * cv.height));
+        c.drawImage(earth, Math.round(ox * dpr), Math.round((H - ih + (1 - cam) * H) * dpr));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (t >= T0 && t < TS) {
           const [x, y, k] = soft(t), [px, py] = soft(t - .15), w = base * k, h = w * ship.h / ship.w;
           const len = Math.hypot(x - px, y - py) || 1, ux = (x - px) / len, uy = (y - py) / len;
-          const trail = c.createLinearGradient(x, y, x - ux * w * 1.2, y - uy * w * 1.2);
-          trail.addColorStop(0, "rgba(140,215,255,.7)"); trail.addColorStop(1, "rgba(140,215,255,0)");
-          c.strokeStyle = trail; c.lineCap = "round"; c.lineWidth = Math.max(1, h * .26);
-          c.beginPath(); c.moveTo(x - ux * w * .25, y - uy * w * .25 + h * .16); c.lineTo(x - ux * w * 1.2, y - uy * w * 1.2 + h * .16); c.stroke();
+          const power = .75 + .25 * clip(len / (w * .05 + .1)), flick = 1 + .05 * Math.sin(t * 31) + .03 * Math.sin(t * 53);
+          engine(c, x, y, w, h, ux, uy, power * flick, t);
           let i = 0; while (i < ship.levels.length - 1 && ship.levels[i + 1].width >= w * dpr) i++;
           c.drawImage(ship.levels[i], x - w / 2, y - h / 2, w, h);
+          glowRim(c, x, y, w, h, flick);
         }
         const [gx, gy] = [spots[5][0], spots[5][1]], glint = clip(1 - Math.abs(t - TS) / .3);
         if (glint > 0) { c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(gx, gy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(gx - 34 * glint, gy - 1, 68 * glint, 2); c.globalAlpha = 1; }
