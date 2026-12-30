@@ -193,14 +193,15 @@ const Saga = (() => {
       // todo se prepara al tamaño final una sola vez: así la bajada va fluida
       const sky = canvas(cv.width, cv.height * 2), sg = sky.getContext("2d"); starfield(sg, sky.width, sky.height);
       if (skyImg) sg.drawImage(skyImg, 0, 0, cv.width, cv.height);
-      const scale = tall ? Math.max(W * 1.9 / 1344, H * .6 / 756) : Math.max(W / 1344, H / 756), iw = 1344 * scale, ih = 756 * scale;
-      const ox = tall ? Math.max(W - iw, Math.min(0, W / 2 - 640 * scale)) : (W - iw) / 2;
+      // la Tierra se ve con su curva completa: en el celular a todo el ancho, y en pantallas muy anchas se recorta por abajo, nunca la curva
+      const scale = tall ? W / 1344 : Math.max(W / 1344, H / 756), iw = 1344 * scale, ih = 756 * scale;
+      const ox = (W - iw) / 2, oy = tall ? H - ih : Math.max(H - ih, H * .04 - 110 * scale);
       const earth = canvas(iw * dpr, ih * dpr), eg = earth.getContext("2d"); eg.imageSmoothingQuality = "high"; eg.drawImage(orbit, 0, 0, earth.width, earth.height);
-      // la nave va de abajo a la izquierda hacia arriba a la derecha, como apunta en la foto: [momento, x, y, tamaño]
-      const onPhoto = (x, y) => [ox + x * scale, H - ih + y * scale];
-      const spots = tall ? [[-.3 * W, .95 * H], [.36 * W, .72 * H], [.62 * W, .55 * H], [.74 * W, .46 * H], [.8 * W, .41 * H], [.9 * W, .34 * H]]
-        : [onPhoto(-90, 830), onPhoto(520, 520), onPhoto(857, 320), onPhoto(990, 240), onPhoto(1057, 208), onPhoto(1140, 172)];
-      const base = tall ? W * .34 : 132 * scale, sizes = [1.9, 1.5, 1, .42, .27, .03];
+      // la nave despega de la Tierra: nace pequeña sobre el suelo, sube acercándose, cruza la curva y se pierde en el espacio
+      const onPhoto = (x, y) => [ox + x * scale, oy + y * scale];
+      const spots = tall ? [onPhoto(250, 665), onPhoto(470, 560), [.52 * W, H - ih * 1.02], [.67 * W, .56 * H], [.79 * W, .45 * H], [.88 * W, .37 * H]]
+        : [onPhoto(300, 650), onPhoto(455, 560), onPhoto(660, 455), onPhoto(870, 320), onPhoto(1040, 215), onPhoto(1160, 140)];
+      const base = tall ? W * .34 : 132 * scale, sizes = [.07, .7, 1.3, .75, .34, .03];
       const T0 = 3, TS = dur - 3, span = TS - T0;   // TS: empieza el salto
       const PATH = [0, .33, .55, .73, .85, 1].map((u, i) => [T0 + u * span, spots[i][0], spots[i][1], sizes[i]]);
       const at = t => { let i = 0; while (i < PATH.length - 2 && t > PATH[i + 1][0]) i++; const p1 = PATH[i], p2 = PATH[i + 1], u = clip((t - p1[0]) / (p2[0] - p1[0]));
@@ -212,16 +213,18 @@ const Saga = (() => {
         c.setTransform(1, 0, 0, 1, 0, 0);
         const u = clip(t / 3.2), cam = u * (2 - u);   // arranca de golpe y frena al llegar
         c.drawImage(sky, 0, Math.round(-cam * cv.height));
-        c.drawImage(earth, Math.round(ox * dpr), Math.round((H - ih + (1 - cam) * H) * dpr));
+        c.drawImage(earth, Math.round(ox * dpr), Math.round((oy + (1 - cam) * H) * dpr));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (t >= T0 && t < TS) {
           const [x, y, k] = soft(t), [px, py] = soft(t - .15), w = base * k, h = w * ship.h / ship.w;
           const len = Math.hypot(x - px, y - py) || 1, ux = (x - px) / len, uy = (y - py) / len;
           const power = .75 + .25 * clip(len / (w * .05 + .1)), flick = 1 + .05 * Math.sin(t * 31) + .03 * Math.sin(t * 53);
+          c.globalAlpha = clip((t - T0) / .7);   // aparece saliendo de entre las nubes
           engine(c, x, y, w, h, ux, uy, power * flick, t);
           let i = 0; while (i < ship.levels.length - 1 && ship.levels[i + 1].width >= w * dpr) i++;
           c.drawImage(ship.levels[i], x - w / 2, y - h / 2, w, h);
           glowRim(c, x, y, w, h, flick);
+          c.globalAlpha = 1;
         }
         const [gx, gy] = [spots[5][0], spots[5][1]], glint = clip(1 - Math.abs(t - TS) / .3);
         if (glint > 0) { c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(gx, gy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(gx - 34 * glint, gy - 1, 68 * glint, 2); c.globalAlpha = 1; }
