@@ -46,7 +46,8 @@ button:disabled{opacity:.6;cursor:wait}
 #login{width:min(400px,100%);margin:14vh auto 0;padding:0 1rem}
 #view{position:fixed;inset:0;z-index:9;background:#08070a}
 #view iframe{width:100%;height:100%;border:0}
-#view button{position:absolute;right:14px;top:14px;background:#141109}
+#view button{position:absolute;left:14px;top:14px;background:#141109}
+html.viewing,html.viewing body{overflow:hidden}
 .hidden{display:none!important}
 </style>
 </head>
@@ -219,8 +220,8 @@ $("#ghChange").onclick = () => { S.token = ""; ghState(); };
 /* ---------- Vista previa y salida ---------- */
 $("#preview").onclick = () => { const d = collect(), see = {...d, src: Object.fromEntries(Object.entries(d.fotos).map(([planet, id]) => [planet, S.photos[id] || ""]))};
   try { sessionStorage.setItem("vista", JSON.stringify(see)); } catch (e) { sessionStorage.setItem("vista", JSON.stringify(d)); }
-  $("#frame").src = "anio.html?v=" + Date.now() + "#vista"; $("#view").classList.remove("hidden"); };
-$("#closeView").onclick = () => { $("#view").classList.add("hidden"); $("#frame").src = "about:blank"; sessionStorage.removeItem("vista"); };
+  $("#frame").src = "anio.html?v=" + Date.now() + "#vista"; $("#view").classList.remove("hidden"); document.documentElement.classList.add("viewing"); };
+$("#closeView").onclick = () => { document.documentElement.classList.remove("viewing"); $("#view").classList.add("hidden"); $("#frame").src = "about:blank"; sessionStorage.removeItem("vista"); };
 addEventListener("beforeunload", e => { if (S.dirty) e.preventDefault(); });
 
 /* ---------- Guardar y publicar (un solo commit) ---------- */

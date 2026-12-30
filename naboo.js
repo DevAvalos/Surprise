@@ -1,7 +1,7 @@
 "use strict";
 /* Naboo: el video en bucle del paisaje (sin zoom). Llena la pantalla; en el celular se recorre de lado. */
 const Naboo = (() => {
-  const RATIO = 1920 / 1066, COUPLE = .42;   // ancho/alto del video y dónde está la pareja
+  const RATIO = 2560 / 1418, COUPLE = .42;   // ancho/alto del video y dónde está la pareja
   const preload = () => { new Image().src = "viaje/naboo-cuadro.webp"; };
 
   function open(root, stopped) {
