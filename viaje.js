@@ -135,50 +135,45 @@ const Saga = (() => {
 
   /* ---------- Despegue: la cámara baja hasta la Tierra, la nave sale de abajo a la izquierda y salta ---------- */
   let takeoffArt = null;
-  const preload = () => takeoffArt || (takeoffArt = Promise.all(["orbita", "nave-lejos"].map(n => load(`viaje/${n}.webp`).then(i => i.decode().catch(() => {}).then(() => i)))));
+  // el Halcón del despegue es un modelo 3D: 48 cuadros ya renderizados, con su posición y los puntos del motor
+  const decoded = src => load(src).then(i => i.decode().catch(() => {}).then(() => i));
+  const preload = () => takeoffArt || (takeoffArt = Promise.all([decoded("viaje/orbita.webp"), fetch("viaje/halcon3d/datos.json").then(r => r.json()).then(d => Promise.all(d.map((f, i) => decoded(`viaje/halcon3d/${String(i).padStart(2, "0")}.webp`).then(img => ({...f, img})))))]));
   // reloj que sigue a la canción sin dar saltos (si no suena, avanza solo)
   const follow = (t, dt, to) => { t += dt; if (to !== null) { const off = to - t; t += Math.abs(off) > .7 ? off : off * .04; } return t; };
-  // el motor del Halcon es toda la franja celeste de atras (puntos medidos sobre la imagen de la nave)
-  const RIM = [[.021, .682], [.072, .793], [.123, .854], [.174, .892], [.225, .922], [.276, .945], [.327, .955], [.378, .956], [.429, .948]];
-  const rim = (x, y, w, h) => RIM.map(([u, v]) => [x + (u - .5) * w, y + (v - .5) * h]);
-  // estela: una cortina de luz que sale de todo el borde, hacia atras del movimiento
-  function engine(c, x, y, w, h, ux, uy, power, t) {
-    const pts = rim(x, y, w, h), n = pts.length - 1, L = w * 1.15 * power;
-    const mx = (pts[0][0] + pts[n][0]) / 2, my = (pts[0][1] + pts[n][1]) / 2;
+  // estela: sale de toda la franja del motor hacia atrás (alejándose del punto de fuga)
+  function engine(c, pts, vx, vy, w, power, t) {
+    const n = pts.length - 1, back = ([x, y], len) => { const dx = x - vx, dy = y - vy, d = Math.hypot(dx, dy) || 1; return [x + dx / d * len, y + dy / d * len]; };
+    const mid = pts[n >> 1], L = w * .55 * power;
     c.save(); c.globalCompositeOperation = "lighter";
-    for (const [len, squeeze, alpha] of [[L, .45, .2], [L * .6, .2, .28], [L * .28, .08, .4]]) {
-      const tail = ([px, py]) => [px + (mx - px) * squeeze - ux * len, py + (my - py) * squeeze - uy * len];
-      const g = c.createLinearGradient(mx, my, mx - ux * len, my - uy * len);
-      g.addColorStop(0, `rgba(150,225,255,${alpha})`); g.addColorStop(.35, `rgba(70,165,255,${alpha * .55})`); g.addColorStop(1, "rgba(40,110,255,0)");
+    for (const [len, alpha] of [[L, .16], [L * .55, .22], [L * .24, .34]]) {
+      const end = back(mid, len), g = c.createLinearGradient(mid[0], mid[1], end[0], end[1]);
+      g.addColorStop(0, `rgba(140,215,255,${alpha})`); g.addColorStop(.4, `rgba(60,150,255,${alpha * .5})`); g.addColorStop(1, "rgba(30,100,255,0)");
       c.fillStyle = g; c.beginPath(); c.moveTo(...pts[0]);
       for (const p of pts) c.lineTo(...p);
-      for (let i = n; i >= 0; i--) c.lineTo(...tail(pts[i]));
+      for (let i = n; i >= 0; i--) c.lineTo(...back(pts[i], len));
       c.closePath(); c.fill();
     }
-    // hilos de luz que vibran, repartidos por todo el motor
-    c.lineCap = "round"; c.lineWidth = Math.max(.6, w * .006);
-    for (let k = 0; k < 26; k++) {
-      const s = k / 25 * n, i = Math.min(n - 1, Math.floor(s)), f = s - i;
-      const px = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, py = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
-      const len = L * (.3 + .45 * Math.abs(Math.sin(k * 12.9 + t * (7 + k % 5))));
-      const g = c.createLinearGradient(px, py, px - ux * len, py - uy * len);
-      g.addColorStop(0, "rgba(200,240,255,.5)"); g.addColorStop(1, "rgba(60,150,255,0)");
-      c.strokeStyle = g; c.beginPath(); c.moveTo(px, py); c.lineTo(px - ux * len, py - uy * len); c.stroke();
+    c.lineCap = "round"; c.lineWidth = Math.max(.6, w * .004);
+    for (let k = 0; k < 24; k++) {
+      const s = k / 23 * n, i = Math.min(n - 1, Math.floor(s)), f = s - i;
+      const p = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+      const end = back(p, L * (.3 + .45 * Math.abs(Math.sin(k * 12.9 + t * (7 + k % 5))))), g = c.createLinearGradient(p[0], p[1], end[0], end[1]);
+      g.addColorStop(0, "rgba(190,235,255,.4)"); g.addColorStop(1, "rgba(60,150,255,0)");
+      c.strokeStyle = g; c.beginPath(); c.moveTo(...p); c.lineTo(...end); c.stroke();
     }
     c.restore();
   }
   // resplandor sobre el borde del motor
-  function glowRim(c, x, y, w, h, flick) {
-    const pts = rim(x, y, w, h);
+  function glowRim(c, pts, w, flick) {
     c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
-    for (const [wide, color] of [[.085, "rgba(60,150,255,.12)"], [.045, "rgba(100,200,255,.22)"], [.016, "rgba(220,248,255,.6)"]]) {
+    for (const [wide, color] of [[.06, "rgba(40,120,255,.12)"], [.03, "rgba(70,175,255,.2)"], [.011, "rgba(150,220,255,.4)"]]) {
       c.strokeStyle = color; c.lineWidth = Math.max(.8, w * wide * flick); c.beginPath(); c.moveTo(...pts[0]); for (const p of pts) c.lineTo(...p); c.stroke();
     }
     c.restore();
   }
   // skyImg: las estrellas de la intro, para que no haya corte. dur: segundos que dura. clock(): segundo de la canción o null
   async function despegue(root, {skyImg, dur, clock, onShip, onSkip}) {
-    const [orbit, shipImg] = await preload();
+    const [orbit, frames] = await preload();
     return new Promise(done => {
       root.textContent = ""; root.classList.remove("hidden");
       const cv = document.createElement("canvas"); cv.className = "scene";
@@ -189,7 +184,6 @@ const Saga = (() => {
       skip.onclick = () => { onSkip(); finish(); };
       const W = root.clientWidth, H = root.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5), c = cv.getContext("2d"), tall = W < H;
       cv.width = W * dpr; cv.height = H * dpr;
-      const ship = sprite(shipImg);
       // todo se prepara al tamaño final una sola vez: así la bajada va fluida
       const sky = canvas(cv.width, cv.height * 2), sg = sky.getContext("2d"); starfield(sg, sky.width, sky.height);
       if (skyImg) sg.drawImage(skyImg, 0, 0, cv.width, cv.height);
@@ -197,17 +191,27 @@ const Saga = (() => {
       const scale = tall ? W / 1344 : Math.max(W / 1344, H / 756), iw = 1344 * scale, ih = 756 * scale;
       const ox = (W - iw) / 2, oy = tall ? H - ih : Math.max(H - ih, H * .04 - 110 * scale);
       const earth = canvas(iw * dpr, ih * dpr), eg = earth.getContext("2d"); eg.imageSmoothingQuality = "high"; eg.drawImage(orbit, 0, 0, earth.width, earth.height);
-      // la nave despega de la Tierra: nace pequeña sobre el suelo, sube acercándose, cruza la curva y se pierde en el espacio
-      const onPhoto = (x, y) => [ox + x * scale, oy + y * scale];
-      const spots = tall ? [onPhoto(250, 665), onPhoto(470, 560), [.52 * W, H - ih * 1.02], [.67 * W, .56 * H], [.79 * W, .45 * H], [.88 * W, .37 * H]]
-        : [onPhoto(300, 650), onPhoto(455, 560), onPhoto(660, 455), onPhoto(870, 320), onPhoto(1040, 215), onPhoto(1160, 140)];
-      const base = tall ? W * .34 : 132 * scale, sizes = [.07, .7, 1.3, .75, .34, .03];
-      const T0 = 3, TS = dur - 3, span = TS - T0;   // TS: empieza el salto
-      const PATH = [0, .33, .55, .73, .85, 1].map((u, i) => [T0 + u * span, spots[i][0], spots[i][1], sizes[i]]);
-      const at = t => { let i = 0; while (i < PATH.length - 2 && t > PATH[i + 1][0]) i++; const p1 = PATH[i], p2 = PATH[i + 1], u = clip((t - p1[0]) / (p2[0] - p1[0]));
-        return [p1[1] + (p2[1] - p1[1]) * u, p1[2] + (p2[2] - p1[2]) * u, p1[3] * Math.pow(p2[3] / p1[3], u)]; };
-      // recorrido suavizado: promedio de puntos cercanos
-      const soft = t => { const s = [at(t - .25), at(t), at(t + .25)]; return [0, 1, 2].map(j => (s[0][j] + 2 * s[1][j] + s[2][j]) / 4); };
+      // vuelo en línea recta que se aleja hacia un punto del espacio: entra por abajo a la izquierda y se va haciendo pequeño
+      const VP = [1185, 128], P0 = [-230, 900], SPAN = frames[frames.length - 1].t;
+      const T0 = 3, TS = dur - 3;   // TS: empieza el salto
+      const decay = T => Math.exp(-(.5 * T + .018 * T * T));
+      const k = tall ? W * 1.15 / 1000 : scale, V = tall ? [.82 * W, .36 * H] : [ox + VP[0] * scale, oy + VP[1] * scale];
+      const ky = tall ? 1.9 : 1;   // en el celular la ruta baja más, para que entre por la esquina de abajo
+      const screen = (x, y) => [V[0] + (x - VP[0]) * k, V[1] + (y - VP[1]) * k * ky];
+      const fly = (t, T) => {
+        const f = decay(T), px = VP[0] + (P0[0] - VP[0]) * f, py = VP[1] + (P0[1] - VP[1]) * f;
+        let i = 0; while (i < frames.length - 2 && frames[i + 1].t < T) i++;
+        const mix = clip((T - frames[i].t) / (frames[i + 1].t - frames[i].t));
+        // cada cuadro se lleva a la posición y tamaño exactos de este instante, así el movimiento es continuo
+        const [ax, ay] = screen(px, py);
+        const place = fr => { const q = f / decay(fr.t), move = (x, y) => [ax + (x - fr.p[0]) * q * k, ay + (y - fr.p[1]) * q * k], [x, y, w, h] = fr.r; return [...move(x, y), w * q * k, h * q * k, move]; };
+        const near = place(frames[mix < .5 ? i : i + 1]), fr = frames[mix < .5 ? i : i + 1], pts = fr.e.map(([x, y]) => near[4](x, y));
+        const width = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]) * 1.3, flick = 1 + .05 * Math.sin(t * 31) + .03 * Math.sin(t * 53);
+        engine(c, pts, V[0], V[1], width, flick, t);
+        for (const [j, alpha] of [[i, 1], [i + 1, mix]]) { const [x, y, w, h] = place(frames[j]); c.globalAlpha = alpha; c.drawImage(frames[j].img, x, y, w, h); }
+        c.globalAlpha = 1;
+        glowRim(c, pts, width, flick);
+      };
       const streaks = [...Array(220)].map(() => ({a: Math.random() * 7, r: Math.random(), s: .4 + Math.random() * .6}));
       const frame = t => {
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -215,18 +219,9 @@ const Saga = (() => {
         c.drawImage(sky, 0, Math.round(-cam * cv.height));
         c.drawImage(earth, Math.round(ox * dpr), Math.round((oy + (1 - cam) * H) * dpr));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (t >= T0 && t < TS) {
-          const [x, y, k] = soft(t), [px, py] = soft(t - .15), w = base * k, h = w * ship.h / ship.w;
-          const len = Math.hypot(x - px, y - py) || 1, ux = (x - px) / len, uy = (y - py) / len;
-          const power = .75 + .25 * clip(len / (w * .05 + .1)), flick = 1 + .05 * Math.sin(t * 31) + .03 * Math.sin(t * 53);
-          c.globalAlpha = clip((t - T0) / .7);   // aparece saliendo de entre las nubes
-          engine(c, x, y, w, h, ux, uy, power * flick, t);
-          let i = 0; while (i < ship.levels.length - 1 && ship.levels[i + 1].width >= w * dpr) i++;
-          c.drawImage(ship.levels[i], x - w / 2, y - h / 2, w, h);
-          glowRim(c, x, y, w, h, flick);
-          c.globalAlpha = 1;
-        }
-        const [gx, gy] = [spots[5][0], spots[5][1]], glint = clip(1 - Math.abs(t - TS) / .3);
+        const T1 = tall ? .7 : 0;   // en el celular empieza ya asomando, para que no tarde en aparecer
+        if (t >= T0 && t < TS) fly(t, T1 + (t - T0) * (SPAN - T1) / (TS - T0));
+        const last = decay(SPAN), [gx, gy] = screen(VP[0] + (P0[0] - VP[0]) * last, VP[1] + (P0[1] - VP[1]) * last), glint = clip(1 - Math.abs(t - TS) / .3);
         if (glint > 0) { c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(gx, gy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(gx - 34 * glint, gy - 1, 68 * glint, 2); c.globalAlpha = 1; }
         // un segundo después: salto al hiperespacio
         const warp = clip((t - TS - 1) / 1.5);
