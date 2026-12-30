@@ -128,7 +128,7 @@ async function show(d) {
     // atravesamos las nubes
     const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
     await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
-    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped); $("#view").classList.add("hidden");
+    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo}); $("#view").classList.add("hidden");
     await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
     veil.classList.add("hidden"); $("#pause").classList.remove("hidden");
   };
