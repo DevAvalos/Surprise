@@ -32,6 +32,53 @@ const Saga = (() => {
     for (let i = 0; i < w * h / 1000; i++) { c.fillStyle = `rgba(230,236,255,${.1 + Math.random() * .6})`; const big = Math.random() < .04 ? 2 : 1; c.fillRect(Math.random() * w, Math.random() * h, big, big); }
   }
 
+  // Texto que sube y se aleja. Se dibuja fila por fila desde copias reducidas, así no parpadea a lo lejos
+  async function crawl(text, cv) {
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    const width = Math.min(W * .9, 760), size = Math.max(24, Math.min(43, W * .054)), line = size * 1.45;
+    const font = s => `700 ${s}px "Libre Franklin","Franklin Gothic Medium",Arial,sans-serif`;
+    try { await Promise.race([document.fonts.load(font(size)), new Promise(ok => setTimeout(ok, 1500))]); } catch (e) {}
+    const probe = canvas(1, 1).getContext("2d");
+    const wrap = (value, s) => { probe.font = font(s); const out = []; for (const raw of value.split("\n")) { let row = []; for (const w of raw.split(/\s+/).filter(Boolean)) { if (row.length && probe.measureText([...row, w].join(" ")).width > width) { out.push({words: row, full: true}); row = []; } row.push(w); } out.push({words: row, full: false}); } return out; };
+    const items = [{rows: wrap(text.episodio, size), size, gap: .2, center: true}, {rows: wrap(text.subtitulo.toUpperCase(), size * 1.6), size: size * 1.6, gap: .9, center: true},
+      ...text.texto.split(/\n\s*\n/).map(p => ({rows: wrap(p.trim(), size), size, gap: 1}))];
+    const textH = items.reduce((n, b) => n + b.rows.length * b.size * 1.45 + b.gap * line, 0);
+    const k0 = Math.min(dpr, 8000 / textH), page = canvas(width * k0, textH * k0), g = page.getContext("2d");
+    g.scale(k0, k0); g.fillStyle = "#ffd21f"; g.textBaseline = "top";
+    let y = 0;
+    for (const b of items) {
+      g.font = font(b.size);
+      for (const r of b.rows) {
+        const full = r.words.join(" ");
+        if (!b.center && r.full && r.words.length > 1) { const free = (width - r.words.reduce((n, w) => n + g.measureText(w).width, 0)) / (r.words.length - 1); let x = 0; for (const w of r.words) { g.fillText(w, x, y); x += g.measureText(w).width + free; } }
+        else g.fillText(full, (width - g.measureText(full).width) / 2, y);
+        y += b.size * 1.45;
+      }
+      y += b.gap * line;
+    }
+    const levels = sprite(page).levels, c = cv.getContext("2d");
+    // plano inclinado 50 grados; la "pared" donde desaparece está al 36% de la pantalla
+    const sin = Math.sin(50 * Math.PI / 180), cos = Math.cos(50 * Math.PI / 180), d = H * .45, y0 = H * .5, A = H - y0, WALL = .36 * H, FULL = .54 * H;
+    const depth = Y => d * (A - (Y - y0)) / ((Y - y0) * sin + cos * d);
+    const travel = textH + depth(WALL);
+    return function draw(p) {
+      const scroll = clip(p) * travel;
+      c.clearRect(0, 0, cv.width, cv.height);
+      const top = Math.floor(WALL * dpr), bottom = cv.height, step = 1;
+      for (let row = top; row < bottom; row += step) {
+        const s0 = depth(row / dpr), s1 = depth((row + step) / dpr), v0 = scroll - s0, v1 = scroll - s1;
+        if (v1 <= 0 || v0 >= textH) continue;
+        const k = d / (d + (s0 + s1) / 2 * sin), dw = width * k * dpr;
+        let i = 0; while (i < levels.length - 1 && levels[i + 1].width >= dw) i++;
+        const q = levels[i].width / width, a = Math.max(0, v0), h = Math.min(textH, v1) - a;
+        c.globalAlpha = smooth((row / dpr - WALL) / (FULL - WALL));
+        c.drawImage(levels[i], 0, a * q, levels[i].width, Math.max(.5, h * q), (cv.width - dw) / 2, row, dw, step);
+      }
+      c.globalAlpha = 1;
+    };
+  }
+
   /* ---------- Intro ---------- */
   // root: contenedor a pantalla completa. music: <audio> ya desbloqueado; el texto termina de irse cuando acaba la canción
   function intro(root, text, music) {
@@ -58,24 +105,99 @@ const Saga = (() => {
         for (const l of lines) { l.style.width = (l.width / widest * 100) + "%"; logo.append(l); }
         // aquí empieza la canción
         music.currentTime = 0; musicOn = true; music.play().catch(() => {});
-        const total = (music.duration > 30 ? music.duration : 80) * 1000;
+        const total = music.duration > 30 ? music.duration : 80, delay = 5;
         play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 8000, easing: "cubic-bezier(.2,.5,.4,1)"});
-        const stage = make("div", "stage"), plane = make("div", "plane", stage), roll = make("div", "roll", plane);
-        make("p", "ep", roll, text.episodio); make("h2", "", roll, text.subtitulo);
-        for (const p of text.texto.split(/\n\s*\n/)) make("p", "", roll, p.trim());
-        // del borde de abajo hasta perderse a lo lejos: el último renglón recorre 3 pantallas de profundidad
-        const H = plane.clientHeight, from = H, to = H - 3 * H - roll.offsetHeight, delay = 5000, ms = total - delay;
-        const run = play(roll, [{transform: `translateY(${from}px)`}, {transform: `translateY(${to}px)`}], {duration: ms, delay, easing: "linear"});
-        play(stage, [{opacity: 1}, {opacity: 1, offset: 1 - 3500 / total}, {opacity: 0}], {duration: total});
-        // el reloj lo marca la canción, para que terminen juntos aunque el equipo se trabe
-        const sync = () => {
+        const cv = make("canvas", "crawl");
+        const draw = await crawl(text, cv);
+        if (over) return;
+        // el reloj lo marca la canción, corregido poco a poco para que no dé saltos
+        let t = music.currentTime || 0, last = 0;
+        const loop = now => {
           if (over) return;
-          if (!music.paused) { const t = music.currentTime * 1000; for (const a of anims) if (a.playState === "running" && Math.abs(a.currentTime - t) > 250 && a.effect.target !== far) a.currentTime = t; }
-          raf = requestAnimationFrame(sync);
+          if (!document.hidden) {
+            t += last ? Math.min(.05, (now - last) / 1000) : 0;
+            if (!music.paused) { const off = music.currentTime - t; t += Math.abs(off) > 1 ? off : off * .03; }
+            draw((Math.max(t, music.ended ? total : 0) - delay) / (total - delay));
+          }
+          last = document.hidden ? 0 : now;
+          if (t >= total + .4 || music.ended) finish(); else raf = requestAnimationFrame(loop);
         };
-        sync();
-        run.onfinish = () => setTimeout(finish, 600);
+        raf = requestAnimationFrame(loop);
       };
+    });
+  }
+
+  /* ---------- Despegue: la cámara baja hasta la Tierra, la nave sale y salta al hiperespacio ---------- */
+  function despegue(root, onShip) {
+    return new Promise(done => {
+      root.textContent = ""; root.classList.remove("hidden");
+      const cv = document.createElement("canvas"); cv.className = "scene";
+      const skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Saltar ⏭";
+      root.append(cv, skip);
+      let over = false, raf = 0, launched = false;
+      const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); if (!launched) onShip(); root.classList.add("hidden"); root.textContent = ""; done(); };
+      skip.onclick = finish;
+      Promise.all(["tierra", "orbita", "nave-lejos"].map(n => load(`viaje/${n}.webp`))).then(([earth, orbit, shipImg]) => {
+        if (over) return;
+        const W = root.clientWidth, H = root.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5), c = cv.getContext("2d");
+        cv.width = W * dpr; cv.height = H * dpr;
+        const ship = sprite(shipImg), sky = canvas(W, H * 2); starfield(sky.getContext("2d"), W, H * 2);
+        // en celular no se recorta todo: la escena ocupa la parte de abajo y la cámara sigue a la nave
+        const scale = Math.max(W / 1344, H / 756) === H / 756 ? Math.max(W * 1.9 / 1344, H * .6 / 756) : Math.max(W / 1344, H / 756);
+        const iw = 1344 * scale, ih = 756 * scale;
+        const feathered = img => { const f = canvas(1344, 756), g = f.getContext("2d"); g.drawImage(img, 0, 0, 1344, 756); if (ih < H - 2) { g.globalCompositeOperation = "destination-in"; const m = g.createLinearGradient(0, 0, 0, 756); m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(.16, "#000"); g.fillStyle = m; g.fillRect(0, 0, 1344, 756); } return f; };
+        const first = feathered(earth), second = feathered(orbit);
+        // recorrido de la nave sobre la foto: [segundo, x, y, tamaño]
+        const PATH = [[10, 585, 500, .08], [11, 690, 395, .5], [12.4, 857, 312, 1.1], [13.8, 988, 240, .36], [15, 1056, 208, .26], [16.3, 1125, 180, .03]];
+        const at = t => { let i = 0; while (i < PATH.length - 2 && t > PATH[i + 1][0]) i++; const P = k => PATH[Math.max(0, Math.min(PATH.length - 1, k))], p1 = P(i), p2 = P(i + 1), u = clip((t - p1[0]) / (p2[0] - p1[0]));
+          const spline = j => { const m1 = (P(i + 1)[j] - P(i - 1)[j]) / 2, m2 = (P(i + 2)[j] - P(i)[j]) / 2, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p1[j] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[j] + (u3 - u2) * m2; };
+          return [spline(1), spline(2), p1[3] * Math.pow(p2[3] / p1[3], u)]; };
+        const streaks = [...Array(260)].map(() => ({a: Math.random() * 7, r: Math.random(), s: .4 + Math.random() * .6}));
+        const frame = t => {
+          c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = "high";
+          const tilt = smooth((t - .8) / 6.2), cam = tilt * H;
+          c.drawImage(sky, 0, -cam);
+          const mixIn = smooth((t - 8.3) / 1.7), zoom = 1 + .05 * smooth((t - 6) / 4) + .03 * clip((t - 10) / 8);
+          // foco horizontal: la Tierra y luego la nave
+          const fx = t < 10 ? 500 + 180 * mixIn : Math.max(560, Math.min(1060, at(t)[0]));
+          const ox = Math.max(W - iw * zoom, Math.min(0, W / 2 - fx * scale * zoom)), oy = H - ih * zoom + (H - cam);
+          c.drawImage(first, ox, oy, iw * zoom, ih * zoom);
+          if (mixIn > 0) { c.globalAlpha = mixIn; c.drawImage(second, ox, oy, iw * zoom, ih * zoom); c.globalAlpha = 1; }
+          if (t >= 10 && t < 16.3) {
+            const [x, y, k] = at(t), [px, py] = at(t - .12), sx = ox + x * scale * zoom, sy = oy + y * scale * zoom;
+            const w = 132 * k * scale * zoom * (W < H ? 1.25 : 1), h = w * ship.h / ship.w;
+            const dx = x - px, dy = y - py, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+            const trail = c.createLinearGradient(sx, sy, sx - ux * w * 1.3, sy - uy * w * 1.3);
+            trail.addColorStop(0, "rgba(140,215,255,.75)"); trail.addColorStop(1, "rgba(140,215,255,0)");
+            c.strokeStyle = trail; c.lineCap = "round"; c.lineWidth = Math.max(1, h * .28); c.beginPath(); c.moveTo(sx - ux * w * .25, sy + h * .18 - uy * w * .25); c.lineTo(sx - ux * w * 1.3, sy + h * .18 - uy * w * 1.3); c.stroke();
+            let i = 0; while (i < ship.levels.length - 1 && ship.levels[i + 1].width >= w * dpr) i++;
+            c.globalAlpha = smooth((t - 10) / .35); c.drawImage(ship.levels[i], sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1;
+          }
+          const glint = clip(1 - Math.abs(t - 16.3) / .28);
+          if (glint > 0) { const sx = ox + 1125 * scale * zoom, sy = oy + 180 * scale * zoom; c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(sx, sy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(sx - 34 * glint, sy - 1, 68 * glint, 2); c.globalAlpha = 1; }
+          // un segundo después: salto al hiperespacio y destello suave
+          const warp = clip((t - 17.3) / 1.3);
+          if (warp > 0) {
+            c.fillStyle = `rgba(0,0,0,${smooth(warp * 1.6)})`; c.fillRect(0, 0, W, H);
+            const R = Math.hypot(W, H) / 2; c.strokeStyle = "#dbeaff";
+            for (const s of streaks) { const r = (.04 + s.r) * R * (.25 + warp * warp * 1.6 * s.s), l = r * (.05 + warp * warp * .9 * s.s), x = Math.cos(s.a), y = Math.sin(s.a); c.globalAlpha = s.s * clip(warp * 2); c.lineWidth = s.s * 2; c.beginPath(); c.moveTo(W / 2 + x * r, H / 2 + y * r); c.lineTo(W / 2 + x * (r + l), H / 2 + y * (r + l)); c.stroke(); }
+            c.globalAlpha = 1;
+          }
+          const flash = clip(1 - Math.abs(t - 18.6) / .5);
+          if (flash > 0) { c.fillStyle = `rgba(215,236,255,${flash * .8})`; c.fillRect(0, 0, W, H); }
+          const black = Math.max(1 - clip(t / .8), clip((t - 18.7) / .4));
+          if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(0, 0, W, H); }
+        };
+        let t = 0, last = 0;
+        const loop = now => {
+          if (over) return;
+          t += last && !document.hidden ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+          if (t >= 10 && !launched) { launched = true; onShip(); }
+          frame(t);
+          if (t >= 19.1) finish(); else raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+      }).catch(finish);
     });
   }
 
@@ -175,5 +297,5 @@ const Saga = (() => {
     size(); wake();
     return {restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t};
   }
-  return {intro, viaje};
+  return {intro, despegue, viaje};
 })();
