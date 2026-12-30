@@ -59,9 +59,9 @@ const Saga = (() => {
     }
     const levels = sprite(page).levels, c = cv.getContext("2d");
     // plano inclinado 50 grados; la "pared" donde desaparece está al 36% de la pantalla
-    const sin = Math.sin(50 * Math.PI / 180), cos = Math.cos(50 * Math.PI / 180), d = H * .45, y0 = H * .5, A = H - y0, WALL = .36 * H, FULL = .54 * H;
+    const sin = Math.sin(50 * Math.PI / 180), cos = Math.cos(50 * Math.PI / 180), d = H * .45, y0 = H * .5, A = H - y0, WALL = .4 * H, FULL = .52 * H;
     const depth = Y => d * (A - (Y - y0)) / ((Y - y0) * sin + cos * d);
-    const travel = textH + depth(WALL);
+    const travel = textH + depth(.435 * H);   // el último renglón casi invisible al llegar a p = 1
     return function draw(p) {
       const scroll = clip(p) * travel;
       c.clearRect(0, 0, cv.width, cv.height);
@@ -91,7 +91,7 @@ const Saga = (() => {
       const play = (el, frames, o) => { const a = el.animate(frames, {fill: "both", ...o}); anims.push(a); if (document.hidden) a.pause(); return a; };
       const hidden = () => { if (document.hidden) { anims.forEach(a => a.playState === "running" && a.pause()); music.pause(); } else { anims.forEach(a => a.playState === "paused" && a.play()); if (musicOn && !music.ended) music.play().catch(() => {}); } };
       let musicOn = false;
-      const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", hidden); anims.forEach(a => a.cancel()); music.pause(); root.classList.add("hidden"); root.textContent = ""; done(); };
+      const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", hidden); anims.forEach(a => a.cancel()); music.pause(); root.classList.add("hidden"); root.textContent = ""; done(sky.width > 300 ? sky : null); };
       skip.onclick = finish;
       document.addEventListener("visibilitychange", hidden);
 
@@ -104,8 +104,9 @@ const Saga = (() => {
         const widest = Math.max(...lines.map(l => l.width));
         for (const l of lines) { l.style.width = (l.width / widest * 100) + "%"; logo.append(l); }
         // aquí empieza la canción
-        music.currentTime = 0; musicOn = true; music.play().catch(() => {});
-        const total = music.duration > 30 ? music.duration : 80, delay = 5;
+        music.currentTime = 0; music.volume = 1; musicOn = true; music.play().catch(() => {});
+        const total = Math.min(85, music.duration > 30 ? music.duration : 80), delay = 5;
+        const end = total - 1.5;   // aquí el texto ya no se distingue: se pasa de una vez a la Tierra
         play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 8000, easing: "cubic-bezier(.2,.5,.4,1)"});
         const cv = make("canvas", "crawl");
         const draw = await crawl(text, cv);
@@ -118,17 +119,25 @@ const Saga = (() => {
             t += last ? Math.min(.05, (now - last) / 1000) : 0;
             if (!music.paused) { const off = music.currentTime - t; t += Math.abs(off) > 1 ? off : off * .03; }
             draw((Math.max(t, music.ended ? total : 0) - delay) / (total - delay));
+            cv.style.opacity = clip((end - t) / .6);
+            music.volume = clip((end - t) / 1.5);
           }
           last = document.hidden ? 0 : now;
-          if (t >= total + .4 || music.ended) finish(); else raf = requestAnimationFrame(loop);
+          if (t >= end || music.ended) finish(); else raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);
       };
     });
   }
 
-  /* ---------- Despegue: la cámara baja hasta la Tierra, la nave sale y salta al hiperespacio ---------- */
-  function despegue(root, onShip) {
+  /* ---------- Despegue: la cámara baja hasta la Tierra, la nave sale de abajo a la izquierda y salta ---------- */
+  let takeoffArt = null;
+  const preload = () => takeoffArt || (takeoffArt = Promise.all(["orbita", "nave-lejos"].map(n => load(`viaje/${n}.webp`))));
+  // reloj que sigue a la canción sin dar saltos (si no suena, avanza solo)
+  const follow = (t, dt, to) => { t += dt; if (to !== null) { const off = to - t; t += Math.abs(off) > .7 ? off : off * .04; } return t; };
+  // skyImg: las estrellas de la intro, para que no haya corte. dur: segundos que dura. clock(): segundo de la canción o null
+  async function despegue(root, {skyImg, dur, clock, onShip, onSkip}) {
+    const [orbit, shipImg] = await preload();
     return new Promise(done => {
       root.textContent = ""; root.classList.remove("hidden");
       const cv = document.createElement("canvas"); cv.className = "scene";
@@ -136,68 +145,68 @@ const Saga = (() => {
       root.append(cv, skip);
       let over = false, raf = 0, launched = false;
       const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); if (!launched) onShip(); root.classList.add("hidden"); root.textContent = ""; done(); };
-      skip.onclick = finish;
-      Promise.all(["tierra", "orbita", "nave-lejos"].map(n => load(`viaje/${n}.webp`))).then(([earth, orbit, shipImg]) => {
+      skip.onclick = () => { onSkip(); finish(); };
+      const W = root.clientWidth, H = root.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5), c = cv.getContext("2d"), tall = W < H;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const ship = sprite(shipImg);
+      // todo se prepara al tamaño final una sola vez: así la bajada va fluida
+      const sky = canvas(cv.width, cv.height * 2), sg = sky.getContext("2d"); starfield(sg, sky.width, sky.height);
+      if (skyImg) sg.drawImage(skyImg, 0, 0, cv.width, cv.height);
+      const scale = tall ? Math.max(W * 1.9 / 1344, H * .6 / 756) : Math.max(W / 1344, H / 756), iw = 1344 * scale, ih = 756 * scale;
+      const ox = tall ? Math.max(W - iw, Math.min(0, W / 2 - 640 * scale)) : (W - iw) / 2;
+      const earth = canvas(iw * dpr, ih * dpr), eg = earth.getContext("2d"); eg.drawImage(orbit, 0, 0, earth.width, earth.height);
+      eg.globalCompositeOperation = "destination-in"; const fade = eg.createLinearGradient(0, 0, 0, earth.height); fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(.18, "#000"); eg.fillStyle = fade; eg.fillRect(0, 0, earth.width, earth.height);
+      // la nave va de abajo a la izquierda hacia arriba a la derecha, como apunta en la foto: [momento, x, y, tamaño]
+      const onPhoto = (x, y) => [ox + x * scale, H - ih + y * scale];
+      const spots = tall ? [[-.3 * W, .95 * H], [.36 * W, .72 * H], [.62 * W, .55 * H], [.74 * W, .46 * H], [.8 * W, .41 * H], [.9 * W, .34 * H]]
+        : [onPhoto(-90, 830), onPhoto(520, 520), onPhoto(857, 320), onPhoto(990, 240), onPhoto(1057, 208), onPhoto(1140, 172)];
+      const base = tall ? W * .34 : 132 * scale, sizes = [1.9, 1.5, 1, .42, .27, .03];
+      const T0 = 3, TS = dur - 3, span = TS - T0;   // TS: empieza el salto
+      const PATH = [0, .33, .55, .73, .85, 1].map((u, i) => [T0 + u * span, spots[i][0], spots[i][1], sizes[i]]);
+      const at = t => { let i = 0; while (i < PATH.length - 2 && t > PATH[i + 1][0]) i++; const p1 = PATH[i], p2 = PATH[i + 1], u = clip((t - p1[0]) / (p2[0] - p1[0]));
+        return [p1[1] + (p2[1] - p1[1]) * u, p1[2] + (p2[2] - p1[2]) * u, p1[3] * Math.pow(p2[3] / p1[3], u)]; };
+      // recorrido suavizado: promedio de puntos cercanos
+      const soft = t => { const s = [at(t - .25), at(t), at(t + .25)]; return [0, 1, 2].map(j => (s[0][j] + 2 * s[1][j] + s[2][j]) / 4); };
+      const streaks = [...Array(220)].map(() => ({a: Math.random() * 7, r: Math.random(), s: .4 + Math.random() * .6}));
+      const frame = t => {
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        const u = clip(t / 3.2), cam = u * (2 - u);   // arranca de golpe y frena al llegar
+        c.drawImage(sky, 0, -cam * cv.height);
+        c.drawImage(earth, ox * dpr, (H - ih + (1 - cam) * H) * dpr);
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (t >= T0 && t < TS) {
+          const [x, y, k] = soft(t), [px, py] = soft(t - .15), w = base * k, h = w * ship.h / ship.w;
+          const len = Math.hypot(x - px, y - py) || 1, ux = (x - px) / len, uy = (y - py) / len;
+          const trail = c.createLinearGradient(x, y, x - ux * w * 1.2, y - uy * w * 1.2);
+          trail.addColorStop(0, "rgba(140,215,255,.7)"); trail.addColorStop(1, "rgba(140,215,255,0)");
+          c.strokeStyle = trail; c.lineCap = "round"; c.lineWidth = Math.max(1, h * .26);
+          c.beginPath(); c.moveTo(x - ux * w * .25, y - uy * w * .25 + h * .16); c.lineTo(x - ux * w * 1.2, y - uy * w * 1.2 + h * .16); c.stroke();
+          let i = 0; while (i < ship.levels.length - 1 && ship.levels[i + 1].width >= w * dpr) i++;
+          c.drawImage(ship.levels[i], x - w / 2, y - h / 2, w, h);
+        }
+        const [gx, gy] = [spots[5][0], spots[5][1]], glint = clip(1 - Math.abs(t - TS) / .3);
+        if (glint > 0) { c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(gx, gy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(gx - 34 * glint, gy - 1, 68 * glint, 2); c.globalAlpha = 1; }
+        // un segundo después: salto al hiperespacio
+        const warp = clip((t - TS - 1) / 1.5);
+        if (warp > 0) {
+          c.fillStyle = `rgba(0,0,0,${smooth(warp * 1.6)})`; c.fillRect(0, 0, W, H);
+          const R = Math.hypot(W, H) / 2; c.strokeStyle = "#dbeaff";
+          for (const s of streaks) { const r = (.04 + s.r) * R * (.25 + warp * warp * 1.6 * s.s), l = r * (.05 + warp * warp * .9 * s.s), x = Math.cos(s.a), y = Math.sin(s.a); c.globalAlpha = s.s * clip(warp * 2); c.lineWidth = s.s * 2; c.beginPath(); c.moveTo(W / 2 + x * r, H / 2 + y * r); c.lineTo(W / 2 + x * (r + l), H / 2 + y * (r + l)); c.stroke(); }
+          c.globalAlpha = 1;
+        }
+        const flash = clip((t - dur + .35) / .35);   // el destello empalma con el inicio del viaje
+        if (flash > 0) { c.fillStyle = `rgba(207,227,245,${flash})`; c.fillRect(0, 0, W, H); }
+      };
+      let t = 0, last = 0;
+      const loop = now => {
         if (over) return;
-        const W = root.clientWidth, H = root.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5), c = cv.getContext("2d");
-        cv.width = W * dpr; cv.height = H * dpr;
-        const ship = sprite(shipImg), sky = canvas(W, H * 2); starfield(sky.getContext("2d"), W, H * 2);
-        // en celular no se recorta todo: la escena ocupa la parte de abajo y la cámara sigue a la nave
-        const scale = Math.max(W / 1344, H / 756) === H / 756 ? Math.max(W * 1.9 / 1344, H * .6 / 756) : Math.max(W / 1344, H / 756);
-        const iw = 1344 * scale, ih = 756 * scale;
-        const feathered = img => { const f = canvas(1344, 756), g = f.getContext("2d"); g.drawImage(img, 0, 0, 1344, 756); if (ih < H - 2) { g.globalCompositeOperation = "destination-in"; const m = g.createLinearGradient(0, 0, 0, 756); m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(.16, "#000"); g.fillStyle = m; g.fillRect(0, 0, 1344, 756); } return f; };
-        const first = feathered(earth), second = feathered(orbit);
-        // recorrido de la nave sobre la foto: [segundo, x, y, tamaño]
-        const PATH = [[10, 585, 500, .08], [11, 690, 395, .5], [12.4, 857, 312, 1.1], [13.8, 988, 240, .36], [15, 1056, 208, .26], [16.3, 1125, 180, .03]];
-        const at = t => { let i = 0; while (i < PATH.length - 2 && t > PATH[i + 1][0]) i++; const P = k => PATH[Math.max(0, Math.min(PATH.length - 1, k))], p1 = P(i), p2 = P(i + 1), u = clip((t - p1[0]) / (p2[0] - p1[0]));
-          const spline = j => { const m1 = (P(i + 1)[j] - P(i - 1)[j]) / 2, m2 = (P(i + 2)[j] - P(i)[j]) / 2, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p1[j] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[j] + (u3 - u2) * m2; };
-          return [spline(1), spline(2), p1[3] * Math.pow(p2[3] / p1[3], u)]; };
-        const streaks = [...Array(260)].map(() => ({a: Math.random() * 7, r: Math.random(), s: .4 + Math.random() * .6}));
-        const frame = t => {
-          c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = "high";
-          const tilt = smooth((t - .8) / 6.2), cam = tilt * H;
-          c.drawImage(sky, 0, -cam);
-          const mixIn = smooth((t - 8.3) / 1.7), zoom = 1 + .05 * smooth((t - 6) / 4) + .03 * clip((t - 10) / 8);
-          // foco horizontal: la Tierra y luego la nave
-          const fx = t < 10 ? 500 + 180 * mixIn : Math.max(560, Math.min(1060, at(t)[0]));
-          const ox = Math.max(W - iw * zoom, Math.min(0, W / 2 - fx * scale * zoom)), oy = H - ih * zoom + (H - cam);
-          c.drawImage(first, ox, oy, iw * zoom, ih * zoom);
-          if (mixIn > 0) { c.globalAlpha = mixIn; c.drawImage(second, ox, oy, iw * zoom, ih * zoom); c.globalAlpha = 1; }
-          if (t >= 10 && t < 16.3) {
-            const [x, y, k] = at(t), [px, py] = at(t - .12), sx = ox + x * scale * zoom, sy = oy + y * scale * zoom;
-            const w = 132 * k * scale * zoom * (W < H ? 1.25 : 1), h = w * ship.h / ship.w;
-            const dx = x - px, dy = y - py, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-            const trail = c.createLinearGradient(sx, sy, sx - ux * w * 1.3, sy - uy * w * 1.3);
-            trail.addColorStop(0, "rgba(140,215,255,.75)"); trail.addColorStop(1, "rgba(140,215,255,0)");
-            c.strokeStyle = trail; c.lineCap = "round"; c.lineWidth = Math.max(1, h * .28); c.beginPath(); c.moveTo(sx - ux * w * .25, sy + h * .18 - uy * w * .25); c.lineTo(sx - ux * w * 1.3, sy + h * .18 - uy * w * 1.3); c.stroke();
-            let i = 0; while (i < ship.levels.length - 1 && ship.levels[i + 1].width >= w * dpr) i++;
-            c.globalAlpha = smooth((t - 10) / .35); c.drawImage(ship.levels[i], sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1;
-          }
-          const glint = clip(1 - Math.abs(t - 16.3) / .28);
-          if (glint > 0) { const sx = ox + 1125 * scale * zoom, sy = oy + 180 * scale * zoom; c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(sx, sy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(sx - 34 * glint, sy - 1, 68 * glint, 2); c.globalAlpha = 1; }
-          // un segundo después: salto al hiperespacio y destello suave
-          const warp = clip((t - 17.3) / 1.3);
-          if (warp > 0) {
-            c.fillStyle = `rgba(0,0,0,${smooth(warp * 1.6)})`; c.fillRect(0, 0, W, H);
-            const R = Math.hypot(W, H) / 2; c.strokeStyle = "#dbeaff";
-            for (const s of streaks) { const r = (.04 + s.r) * R * (.25 + warp * warp * 1.6 * s.s), l = r * (.05 + warp * warp * .9 * s.s), x = Math.cos(s.a), y = Math.sin(s.a); c.globalAlpha = s.s * clip(warp * 2); c.lineWidth = s.s * 2; c.beginPath(); c.moveTo(W / 2 + x * r, H / 2 + y * r); c.lineTo(W / 2 + x * (r + l), H / 2 + y * (r + l)); c.stroke(); }
-            c.globalAlpha = 1;
-          }
-          const flash = clip(1 - Math.abs(t - 18.6) / .5);
-          if (flash > 0) { c.fillStyle = `rgba(215,236,255,${flash * .8})`; c.fillRect(0, 0, W, H); }
-          const black = Math.max(1 - clip(t / .8), clip((t - 18.7) / .4));
-          if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(0, 0, W, H); }
-        };
-        let t = 0, last = 0;
-        const loop = now => {
-          if (over) return;
-          t += last && !document.hidden ? Math.min(.05, (now - last) / 1000) : 0; last = now;
-          if (t >= 10 && !launched) { launched = true; onShip(); }
-          frame(t);
-          if (t >= 19.1) finish(); else raf = requestAnimationFrame(loop);
-        };
-        raf = requestAnimationFrame(loop);
-      }).catch(finish);
+        const dt = last && !document.hidden ? Math.min(.05, (now - last) / 1000) : 0; last = now;
+        t = follow(t, dt, clock());
+        if (t >= T0 && !launched) { launched = true; onShip(); }
+        frame(t);
+        if (t >= dur) finish(); else raf = requestAnimationFrame(loop);
+      };
+      frame(0); raf = requestAnimationFrame(loop);
     });
   }
 
@@ -282,20 +291,20 @@ const Saga = (() => {
       if (mist > 0) { ctx.globalAlpha = mist; ctx.fillStyle = "#cde4f0"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
       const ta = smooth((f - 23.2) / .7), fit = Math.min(1, (VW - 50) / title.w);
       if (ta > 0) { paste(title, VX, VH * .44, title.w * fit * (1.06 - .06 * ta), ta); paste(arrive, VX, VH * .44 + 115 * fit, arrive.w * .9 * Math.min(1, (VW - 50) / arrive.w), smooth((f - 23.7) / .7)); }
-      if (t < .6) { ctx.globalAlpha = 1 - t / .6; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
+      if (t < .6) { ctx.globalAlpha = 1 - clip(t / .6); ctx.fillStyle = "#cfe3f5"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     }
 
-    let t = 0, last = 0, raf = 0, told = false;
+    let t = 0, last = 0, raf = 0, told = false, clock = () => null;
     const loop = now => {
-      t += last ? Math.min(.05, (now - last) / 1000) : 0; last = now; frame(t);
+      t = follow(t, last ? Math.min(.05, (now - last) / 1000) : 0, clock()); last = now; frame(t);
       if (t >= END && !told) { told = true; atEnd(); }
       raf = document.hidden ? 0 : requestAnimationFrame(loop);
     };
-    const wake = () => { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
+    const wake = () => { if (started && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
     document.addEventListener("visibilitychange", wake);
-    addEventListener("resize", () => { size(); });
-    size(); wake();
-    return {restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t};
+    addEventListener("resize", () => { if (started) size(); });
+    let started = false;
+    return {start() { if (!started) { started = true; size(); } wake(); }, restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t, sync(fn) { clock = fn; }};
   }
-  return {intro, despegue, viaje};
+  return {intro, despegue, viaje, preload, ARRIVE: D + 23.6};
 })();
