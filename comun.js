@@ -29,5 +29,11 @@ const DEFAULT_ANIO = {
     subtitulo: "Un nuevo año",
     texto: "Corren los últimos días de 2026. Dos viajeros se encontraron en medio de la galaxia y, desde entonces, nada volvió a ser igual.\n\nÉl juró cuidar su sonrisa. Ella, sin proponérselo, se volvió su lugar favorito.\n\nJuntos aprendieron que los mejores planes empiezan con un mensaje, y que cualquier día se vuelve especial si al final está el otro.\n\nHubo risas que todavía duran, abrazos que arreglaron días enteros y recuerdos que ningún imperio podrá borrar.\n\nAhora un año nuevo se asoma en el horizonte, lleno de mundos por descubrir, fechas por celebrar y sueños que cumplir de a dos.\n\nÉl no promete un viaje sin turbulencias. Promete no soltar su mano, escucharla siempre y seguir buscando maneras de sorprenderla.\n\nAsí, con el corazón lleno y los motores encendidos, parten rumbo al 2027.\n\nSu próximo destino: Naboo. Su próxima misión: seguir eligiéndose."
   },
-  fotos: {}
+  fotos: {},
+  // lo de Naboo: lo personal (carta, fecha y frases) se escribe en el panel y viaja cifrado
+  naboo: {
+    inicio: "", carta: "", frases: {},
+    c3po: "Te voy a hablar claro y a acompañarte, incluso cuando me ponga nervioso.",
+    r2: "Voy a ser leal y quedarme a tu lado, aunque todo se complique."
+  }
 };

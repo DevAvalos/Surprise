@@ -106,6 +106,25 @@ html.viewing,html.viewing body{overflow:hidden}
     <small>Cada foto aparece sobre su planeta. Se suben cifradas.</small>
     <div id="viaje" style="display:grid;gap:.7rem"></div>
   </section>
+
+  <section class="card">
+    <h2>Naboo: la carta</h2>
+    <small>Se abre al tocar a la pareja. Si la dejas vacía, el botón no aparece.</small>
+    <label>Tu carta<textarea id="carta"></textarea></label>
+  </section>
+
+  <section class="card">
+    <h2>Naboo: cierre de 2026</h2>
+    <label>El día que empezaron<input id="inicio" type="date"></label>
+    <small>Con esa fecha salen "nuestro primer día", los meses cumplidos y la cuenta al aniversario.</small>
+    <div id="meses" style="display:grid;gap:.7rem"></div>
+  </section>
+
+  <section class="card">
+    <h2>Naboo: tarjetas de droides</h2>
+    <label>De Bebo para Beba (C-3PO)<textarea id="c3po" class="short"></textarea></label>
+    <label>De Beba para Bebo (R2-D2)<textarea id="r2" class="short"></textarea></label>
+  </section>
 </main>
 
 <div class="dock hidden" id="dock"><div class="row">
@@ -151,7 +170,7 @@ $("#login").addEventListener("submit", async e => {
     let data = structuredClone(DEFAULT_ANIO), nyRaw = null, np = {};
     if (anio) {
       nyRaw = await tryUnwrap(anio.admin, pass); np = await priv(anio.priv);
-      if (nyRaw) { const saved = JSON.parse(td.decode(await open_(await aes(nyRaw), anio.data))); data = {intro: {...data.intro, ...saved.intro}, fotos: {...saved.fotos}}; }
+      if (nyRaw) { const saved = JSON.parse(td.decode(await open_(await aes(nyRaw), anio.data))); data = {intro: {...data.intro, ...saved.intro}, fotos: {...saved.fotos}, naboo: {...data.naboo, ...saved.naboo}}; }
     }
     Object.assign(S, {pass, xmasRaw, nyRaw, token: vp.token || "", savedToken: vp.token || "", xmas: vp.guest || "", savedXmas: vp.guest || "", data, photos: {}, fresh: new Set(), saved: new Set(Object.values(data.fotos).filter(Boolean))});
     $("#kXmas").value = S.xmas; $("#kNy").value = np.pass || S.xmas;
@@ -167,11 +186,25 @@ function waLink() { $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(
 const dirty = () => { S.dirty = true; status("Tienes cambios sin publicar."); };
 const INTRO = ["frase", "titulo", "episodio", "subtitulo", "texto"];
 const PLANETS = ["Endor", "Kamino", "Tatooine", "Hoth", "Coruscant", "Geonosis", "Mustafar"];
-function fill() { INTRO.forEach(k => { $("#" + k).value = S.data.intro[k]; }); stops(); }
+const NABOO = ["carta", "inicio", "c3po", "r2"];
+const MONTHS = ["Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+function fill() {
+  INTRO.forEach(k => { $("#" + k).value = S.data.intro[k]; }); NABOO.forEach(k => { $("#" + k).value = S.data.naboo[k]; });
+  $("#meses").innerHTML = "";
+  MONTHS.forEach((name, i) => {
+    const id = "mes" + (i + 7), box = document.createElement("div"); box.id = "row-" + id;
+    const label = document.createElement("label"); label.textContent = "Frase de " + name.toLowerCase();
+    const text = document.createElement("textarea"); text.className = "short"; text.id = "frase-" + id; text.value = S.data.naboo.frases[id] || ""; label.append(text);
+    const wrap = document.createElement("div"); wrap.style.cssText = "display:grid;gap:.4rem"; wrap.append(box, label); $("#meses").append(wrap);
+  });
+  stops();
+}
 function stops() {
   $("#viaje").innerHTML = "";
-  for (const name of PLANETS) {
-    const id = name.toLowerCase(), photo = S.data.fotos[id];
+  const slots = [...PLANETS.map(n => [n, n.toLowerCase(), $("#viaje")]), ...MONTHS.map((n, i) => [n, "mes" + (i + 7), $("#row-mes" + (i + 7))])];
+  for (const [name, id, box] of slots) {
+    if (box.id !== "viaje") box.innerHTML = "";
+    const photo = S.data.fotos[id];
     const row = document.createElement("div"); row.className = "shot";
     if (photo && S.photos[photo]) { const img = document.createElement("img"); img.src = S.photos[photo]; img.alt = ""; row.append(img); }
     const label = document.createElement("b"); label.textContent = name; row.append(label);
@@ -184,7 +217,7 @@ function stops() {
     };
     row.append(pick);
     if (photo) { const del = document.createElement("button"); del.type = "button"; del.className = "icon"; del.textContent = "×"; del.setAttribute("aria-label", "Quitar foto de " + name); del.onclick = () => { delete S.data.fotos[id]; stops(); dirty(); }; row.append(del); }
-    $("#viaje").append(row);
+    box.append(row);
   }
 }
 const photoIds = () => Object.values(S.data.fotos).filter(Boolean);
@@ -207,7 +240,11 @@ async function loadPhotos() {
   }));
   stops();
 }
-function collect() { INTRO.forEach(k => { S.data.intro[k] = $("#" + k).value; }); return S.data; }
+function collect() {
+  INTRO.forEach(k => { S.data.intro[k] = $("#" + k).value; }); NABOO.forEach(k => { S.data.naboo[k] = $("#" + k).value; });
+  S.data.naboo.frases = Object.fromEntries(MONTHS.map((n, i) => ["mes" + (i + 7), $("#frase-mes" + (i + 7)).value]));
+  return S.data;
+}
 $("#panel").addEventListener("input", e => { if (e.target.id !== "token") dirty(); if (e.target.id === "kNy") waLink(); });
 $$("[data-edit]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.edit); i.readOnly = !i.readOnly; b.textContent = i.readOnly ? "✏️" : "✓"; if (!i.readOnly) { i.focus(); i.select(); } });
 $("#connect").onclick = async () => {
