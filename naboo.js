@@ -6,7 +6,15 @@ const Naboo = (() => {
   const COUPLE = {x: .44, y: .79};   // dónde está la pareja dentro del paisaje
   const MESES = ["julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   const cap = s => s[0].toUpperCase() + s.slice(1);
-  const preload = () => { new Image().src = "viaje/naboo-cuadro.webp"; };
+  // los videos se van bajando durante el viaje (de uno en uno), para que Naboo abra ya en movimiento
+  const clips = {};
+  async function preload() {
+    new Image().src = "viaje/naboo-cuadro.webp";
+    for (const n of ["naboo", "prado", "luke", "boda"]) {
+      try { const r = await fetch(`viaje/${n}.mp4`, {priority: "low"}); if (r.ok) clips[n] = URL.createObjectURL(await r.blob()); } catch (e) {}
+      new Image().src = `viaje/${n}-cuadro.webp`;
+    }
+  }
 
   const CSS = `
   .nb{position:absolute;inset:0;overflow:hidden;background:#000;font-family:Georgia,serif;color:#fff;touch-action:none}
@@ -116,7 +124,7 @@ const Naboo = (() => {
   const speaker = off => `<svg viewBox="0 0 24 24" fill="none" stroke="#e8c36a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${off ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
   const TITLES = ["El día que empezamos", "Primer mes juntos", "Segundo mes juntos", "Tercer mes juntos", "Cuarto mes juntos", "Quinto mes juntos"];
   const chev = d => `<svg viewBox="0 0 24 24" fill="none" stroke="#e8c36a" stroke-width="2.6" stroke-linecap="round"><path d="${d < 0 ? "M15 4l-8 8 8 8" : "M9 4l8 8-8 8"}"/></svg>`;
-  const video = n => `<video data-n="${n}" muted loop playsinline preload="auto" poster="viaje/${n}-cuadro.webp" src="viaje/${n}.mp4"></video>`;
+  const video = n => `<video data-n="${n}" muted loop playsinline preload="auto" poster="viaje/${n}-cuadro.webp" src="${clips[n] || `viaje/${n}.mp4`}"></video>`;
   const card = (cls, who, hint, img, size, name) => `<div class="card ${cls} hid" role="button" tabindex="0"><div class="back"><div class="seal"></div><div class="who">${who}</div><div>${hint}</div></div><div class="front"><div class="who">${who}</div><div class="fig"><img class="${size}" src="viaje/${img}.webp" alt="${name}"></div><div class="name">${name}</div><p></p></div></div>`;
 
   // achica la letra hasta que el texto entre completo (nunca sale barra para desplazar)
