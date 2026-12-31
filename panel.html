@@ -22,7 +22,7 @@ input,textarea{width:100%;font:16px var(--sans);color:var(--ink);background:#080
 input:focus,textarea:focus{border-color:var(--gold)}
 input[readonly]{color:var(--gold);font-weight:700;letter-spacing:.08em;border-style:dashed;border-color:var(--line)}
 textarea{min-height:200px;resize:vertical}
-textarea.short{min-height:74px}
+textarea.short{min-height:74px;field-sizing:content}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .row>input{flex:1;width:auto}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.5rem 1.1rem;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 .85rem var(--sans);cursor:pointer;text-decoration:none;transition:transform .12s}
@@ -35,15 +35,16 @@ button:disabled{opacity:.6;cursor:wait}
 .plan{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:.5rem;padding-bottom:.7rem;border-bottom:1px solid var(--line)}
 .plan textarea{grid-column:1/-1;min-height:64px}
 .plan .e{text-align:center}
-.shot{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding-bottom:.6rem;border-bottom:1px solid var(--line)}
-.shot b{flex:1;min-width:110px}
-.shot img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.shot{display:flex;gap:.6rem;align-items:center;padding-bottom:.6rem;border-bottom:1px solid var(--line)}
+.shot b{flex:1;overflow:hidden;text-overflow:ellipsis}
+.shot img{width:56px;height:56px;flex:none;border-radius:50%;object-fit:cover}
+.shot .btn{flex:none}
 .shot input{display:none}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:.7rem 1rem max(.7rem,env(safe-area-inset-bottom));background:#0d0b07;border-top:1px solid var(--line)}
 .dock .row{width:min(760px,100%);margin:0 auto;justify-content:flex-end}
 #status{flex:1;font-size:.85rem;color:var(--muted)}
 @media (max-width:600px){#status{flex-basis:100%;text-align:center}.dock .row{justify-content:center}main{padding-bottom:10rem}}
-#login{width:min(400px,100%);margin:14vh auto 0;padding:0 1rem}
+#login{width:min(400px,calc(100% - 2rem));margin:14vh auto 0}
 #view{position:fixed;inset:0;z-index:9;background:#08070a}
 #view iframe{width:100%;height:100%;border:0}
 #view button{position:absolute;left:14px;top:14px;background:#141109}
@@ -156,26 +157,28 @@ const gh = async (path, {method = "GET", body, raw} = {}) => {
 $("#ghNew").href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent("Surprise " + new Date().toISOString().slice(0, 10))}&target_name=${GH.owner}&expires_in=366&contents=write`;
 
 /* ---------- Entrar ---------- */
+// los archivos se piden apenas se abre el panel: al tocar "Entrar" ya están
+const fetchSite = () => Promise.all([loadVault(), loadAnio()]);
+let early = fetchSite(); early.catch(() => { early = null; });
 $("#login").addEventListener("submit", async e => {
   e.preventDefault(); const pass = $("#pass").value, msg = $("#loginMsg");
   $("#enter").disabled = true; msg.textContent = "Verificando...";
   try {
-    let [vault, anio] = await Promise.all([loadVault(), loadAnio()]);
-    const xmasRaw = await tryUnwrap(vault.admin, pass);
-    if (!xmasRaw) { msg.textContent = "Clave incorrecta."; $("#enter").disabled = false; return; }
+    let [vault, anio] = await (early || fetchSite()); early = null;
     const priv = async box => { const b = box && await tryUnwrap(box, pass); return b ? JSON.parse(td.decode(b)) : {}; };
-    let vp = await priv(vault.priv);
+    let [xmasRaw, vp] = await Promise.all([tryUnwrap(vault.admin, pass), priv(vault.priv)]);
+    if (!xmasRaw) { msg.textContent = "Clave incorrecta."; $("#enter").disabled = false; return; }
     // si ya está conectado se lee lo último de GitHub (la web publicada puede ir un minuto atrás)
     if (vp.token) {
       S.token = vp.token;
       try {
-        vault = parseVault(await gh("/contents/vault.js?ref=main", {raw: true})); vp = await priv(vault.priv);
-        try { anio = JSON.parse(await gh("/contents/anio.json?ref=main", {raw: true})); } catch (x) { if (x.status !== 404) throw x; }
+        const [v2, a2] = await Promise.all([gh("/contents/vault.js?ref=main", {raw: true}), gh("/contents/anio.json?ref=main", {raw: true}).catch(x => { if (x.status !== 404) throw x; return null; })]);
+        vault = parseVault(v2); vp = await priv(vault.priv); if (a2) anio = JSON.parse(a2);
       } catch (x) {}
     }
     let data = structuredClone(DEFAULT_ANIO), nyRaw = null, np = {};
     if (anio) {
-      nyRaw = await tryUnwrap(anio.admin, pass); np = await priv(anio.priv);
+      [nyRaw, np] = await Promise.all([tryUnwrap(anio.admin, pass), priv(anio.priv)]);
       if (nyRaw) { const saved = JSON.parse(td.decode(await open_(await aes(nyRaw), anio.data))); data = {intro: {...data.intro, ...saved.intro}, fotos: {...saved.fotos}, naboo: {...data.naboo, ...saved.naboo}}; }
     }
     Object.assign(S, {pass, xmasRaw, nyRaw, token: vp.token || "", savedToken: vp.token || "", xmas: vp.guest || "", savedXmas: vp.guest || "", data, photos: {}, fresh: new Set(), saved: new Set(Object.values(data.fotos).filter(Boolean))});
@@ -240,7 +243,9 @@ async function loadPhotos() {
   const key = await aes(S.nyRaw);
   await Promise.all(photoIds().filter(id => !S.photos[id]).map(async id => {
     try {
-      const box = S.token ? JSON.parse(await gh(`/contents/fotos/${id}.json?ref=main`, {raw: true})) : await (await fetch(`fotos/${id}.json`)).json();
+      // cada foto tiene nombre propio y no cambia: primero la copia de la web (rápida); si aún no está, GitHub
+      const r = await fetch(`fotos/${id}.json`, {cache: "force-cache"}).catch(() => null);
+      const box = r && r.ok ? await r.json() : JSON.parse(await gh(`/contents/fotos/${id}.json?ref=main`, {raw: true}));
       S.photos[id] = td.decode(await open_(key, box));
     } catch (e) {}
   }));

@@ -5,7 +5,14 @@ const te = new TextEncoder(), td = new TextDecoder();
 const toB64 = u => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const fromB64 = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
 const norm = p => p.normalize("NFC").trim().toLowerCase();
-async function kek(pass, salt) {
+// derivar la llave desde la clave es lo lento: en el panel se recuerda (solo en memoria) para no repetirlo
+const KEKS = new Map();
+function kek(pass, salt) {
+  const id = norm(pass) + "|" + toB64(salt);
+  if (!KEKS.has(id)) KEKS.set(id, derive(pass, salt));
+  return KEKS.get(id);
+}
+async function derive(pass, salt) {
   const base = await crypto.subtle.importKey("raw", te.encode(norm(pass)), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
 }

@@ -116,6 +116,8 @@ const Naboo = (() => {
   .nb .meses{position:absolute;transform:translateX(-50%);display:flex;align-items:center}
   /* el botón que no toca queda invisible pero ocupa su sitio, así el contador no se mueve */
   .nb .meses .pill.hid{display:block!important;visibility:hidden}
+  .nb .girar{display:none}
+  .nb.port .girar{display:block;left:50%;transform:translateX(-50%);top:520px;width:330px;text-align:center;color:#b9ab86;font-size:15px}
   .nb .vol{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
   .nb .vol button{width:46px;height:46px;border-radius:50%;display:grid;place-content:center}.nb .vol svg{width:24px;height:24px}
   .nb .vol input{width:96px;accent-color:#e8c36a;touch-action:pan-x}
@@ -140,7 +142,7 @@ const Naboo = (() => {
       <button class="ar arL" type="button" data-go="luke" aria-label="Cierre de 2026">${chev(-1)}</button><div class="tag tagL">Cierre de 2026</div>
       <button class="ar arR" type="button" data-go="boda" aria-label="Inicio de 2027">${chev(1)}</button><div class="tag tagR">Inicio de 2027</div></div></div>
     <div class="sc s-prado">${video("prado")}<div class="ui">
-      <button class="pill open-l" type="button">Abrir la carta</button>
+      <button class="pill open-l" type="button">Abrir la carta</button><div class="girar">Gira tu celular para verlo en grande</div>
       <button class="ar home" type="button" data-go="naboo" aria-label="Volver a Naboo">${chev(-1)}</button><div class="tag back-l">Volver a Naboo</div>
       <div class="env hid" role="button" tabindex="0" aria-label="Abrir el sobre"><i class="eb"></i><i class="pp"></i><i class="ef"></i><i class="fl"></i><b>B</b></div>
       <div class="letter hid">${SOLES}<div></div></div><button class="pill close-l hid" type="button">Cerrar carta</button></div></div>
@@ -150,7 +152,7 @@ const Naboo = (() => {
       <div class="meses"><button class="pill prev" type="button">Mes anterior</button><div class="tag count"></div><button class="pill next" type="button">Mes siguiente</button></div>
       <button class="ar lhome" type="button" data-go="naboo" aria-label="Volver a Naboo">${chev(1)}</button><div class="tag back-r">Volver a Naboo</div></div></div>
     <div class="sc s-boda">${video("boda")}<div class="ui"><div class="t"><b>Inicio de 2027</b><span>Nuestro intercambio de droides</span></div>
-      <button class="pill swap" type="button">Intercambiar droides</button>
+      <button class="pill swap" type="button">Intercambiar droides</button><div class="girar">Gira tu celular para verlo en grande</div>
       ${card("c1", "De Bebo para Beba", "Toca para recibirlo", "c3po", "c", "C-3PO")}${card("c2", "De Beba para Bebo", "Toca para entregarlo", "r2d2", "r", "R2-D2")}
       <div class="tag count-down hid"></div>
       <button class="pill ours hid" type="button">Nuestra foto</button>
@@ -193,6 +195,11 @@ const Naboo = (() => {
     }
     $(".prev").onclick = () => { i = Math.max(0, i - 1); month(); };
     $(".next").onclick = () => { i = Math.min(5, i + 1); month(); };
+    // en el celular también se pasa de mes deslizando el dedo
+    let from = null; const luke = $(".s-luke");
+    luke.addEventListener("pointerdown", e => { from = e.pointerType === "mouse" || e.target.closest("button") ? null : [e.clientX, e.clientY]; });
+    luke.addEventListener("pointerup", e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) $(dx < 0 ? ".next" : ".prev").click(); });
+    luke.style.touchAction = "none";
 
     /* la carta: sobre que se abre y texto que se va escribiendo */
     let typing = 0, wait = 0;
@@ -204,7 +211,7 @@ const Naboo = (() => {
       const env = $(".env"), box = $(".letter div");
       env.classList.toggle("hid", step !== 1); env.classList.remove("open");
       $(".letter").classList.toggle("hid", step !== 2); $(".close-l").classList.toggle("hid", !step);
-      for (const q of [".open-l", ".s-prado .home", ".s-prado .back-l"]) $(q).classList.toggle("hid", !!step);
+      for (const q of [".open-l", ".s-prado .home", ".s-prado .back-l", ".s-prado .girar"]) $(q).classList.toggle("hid", !!step);
       if (step !== 2) return;
       // la hoja ya tiene todo el texto puesto (lo que falta va invisible): así se ajusta el tamaño de letra y nada se mueve
       const done = document.createTextNode(""), rest = document.createElement("i"), line = document.createElement("span");
@@ -226,7 +233,7 @@ const Naboo = (() => {
     let ours = null;
     const poster = on => { $(".poster").classList.toggle("hid", !on); for (const q of [".c1", ".c2", ".count-down", ".ours", ".swap"]) $(q).classList.toggle("gone", on); };
     // el mismo botón saca las tarjetas y las vuelve a guardar, para ver el fondo
-    const cards = on => { poster(false); all(".card").forEach(c => c.classList.toggle("hid", !on)); const b = $(".swap"); b.textContent = on ? "Guardar droides" : "Intercambiar droides"; b.classList.toggle("stow", on); const t = countDown(); $(".count-down").textContent = t; $(".count-down").classList.toggle("hid", !on || !t); $(".ours").classList.toggle("hid", !on || !ours); };
+    const cards = on => { poster(false); all(".card").forEach(c => c.classList.toggle("hid", !on)); const b = $(".swap"); b.textContent = on ? "Guardar droides" : "Intercambiar droides"; b.classList.toggle("stow", on); $(".s-boda .girar").classList.toggle("hid", on); const t = countDown(); $(".count-down").textContent = t; $(".count-down").classList.toggle("hid", !on || !t); $(".ours").classList.toggle("hid", !on || !ours); };
     photo("boda").then(src => { if (src) { ours = src; $(".poster img").src = src; if (!$(".c1").classList.contains("hid")) $(".ours").classList.remove("hid"); } }).catch(() => {});
     $(".ours").onclick = () => poster(true); $(".unpost").onclick = () => poster(false);
     const away = async () => {
