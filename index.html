@@ -49,6 +49,9 @@ input:focus{border-color:var(--gold)}
 .go{min-height:52px;padding:.7rem 1.5rem;border:0;border-radius:999px;font:700 .95rem var(--sans);color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);cursor:pointer}
 .go:active,.chip:active{transform:scale(.96)}
 .go:disabled{opacity:.6}
+#nyForm{max-width:380px;margin-top:.3rem}
+#nyMsg{min-height:1.5em;font-size:.9rem;color:#ffd27a}
+#hint{font-size:.85rem;color:#ffe29a}
 #keyMsg{min-height:1.5em;font-size:.9rem;color:#ffd27a}
 .chip{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;padding:.55rem 1.1rem;border-radius:999px;border:1px solid rgba(232,185,60,.45);background:rgba(20,17,12,.9);color:var(--ink);font:700 .85rem var(--sans);text-decoration:none;cursor:pointer;transition:transform .12s}
 .hidden{display:none!important}
@@ -78,7 +81,12 @@ input:focus{border-color:var(--gold)}
     <div><b id="d">00</b><span>días</span></div><div><b id="h">00</b><span>horas</span></div><div><b id="m">00</b><span>min</span></div><div><b id="s">00</b><span>seg</span></div>
   </div>
   <p id="msg">Algo especial te espera cuando el contador llegue a cero ✨</p>
-  <button class="go hidden" id="gift" type="button">Abrir mi sorpresa 🎁</button>
+  <form id="nyForm" autocomplete="off">
+    <input id="nyKey" type="password" autocapitalize="none" spellcheck="false" placeholder="Tu clave" aria-label="Clave de tu sorpresa" required>
+    <button class="go" id="nyOpen" type="submit">Ver 🎁</button>
+  </form>
+  <p id="nyMsg" role="status"></p>
+  <p id="hint" class="hidden">Toca la pantalla para activar el sonido 🔊</p>
   <nav class="links">
     <p>¿Quieres volver a ver nuestro último detalle?</p>
     <div>
@@ -142,21 +150,27 @@ let cityT = 0, cityW = innerWidth, cityH = innerHeight;
 addEventListener("resize", () => { if (innerWidth === cityW && Math.abs(innerHeight - cityH) < 120) return; clearTimeout(cityT); cityT = setTimeout(() => { cityW = innerWidth; cityH = innerHeight; city(); }, 150); });
 const modalOn = () => $("#modal").classList.contains("on");
 
-addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal,.go,#music")) Fuegos.launch(e.clientX, e.clientY, 2); });
+addEventListener("pointerdown", e => { if (!e.target.closest(".chip,.modal,.go,#music,form")) Fuegos.launch(e.clientX, e.clientY, 2); });
 setTimeout(() => Fuegos.auto(modalOn), 400);
 
 /* ---------- Tic tac del contador ---------- */
-let audio = null, buf = null, on = false, muted = false;
-const label = () => { $("#snd").textContent = on ? "🔊 Silenciar tic tac" : "🔇 Activar tic tac"; };
+let audio = null, buf = null, muted = false;
+const ticking = () => !muted && !!buf && audio.state === "running";
+const hint = () => { $("#hint").classList.toggle("hidden", (muted || ticking()) && (mOff || !vol || (!song.paused && (!ctxM || ctxM.state === "running")))); };
+const label = () => { $("#snd").textContent = ticking() ? "🔊 Silenciar tic tac" : "🔇 Activar tic tac"; hint(); };
 async function enable() {
+  if (muted) return;
   try {
-    if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); buf = await audio.decodeAudioData(await (await fetch("tick.mp3")).arrayBuffer()); }
-    await audio.resume(); on = true; label();
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)(); audio.onstatechange = label;
+      fetch("tick.mp3").then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b)).then(d => { buf = d; label(); }).catch(() => { audio = null; });
+    }
+    await audio.resume(); label();
   } catch (e) {}
 }
-$("#snd").onclick = () => { if (on) { on = false; muted = true; label(); } else { muted = false; enable(); } };
+$("#snd").onclick = () => { if (ticking()) { muted = true; label(); } else { muted = false; enable(); } };
 function playTick() {
-  if (!on || !buf || document.hidden || audio.state !== "running") return;
+  if (!ticking() || document.hidden) return;
   const s = audio.createBufferSource(), g = audio.createGain(); g.gain.value = .55; s.buffer = buf; s.connect(g).connect(audio.destination); s.start();
 }
 
@@ -165,7 +179,7 @@ const song = $("#cantina"); let ctxM = null, gain = null, mOff = false, vol = 35
 try { const v = localStorage.getItem("vol"); if (v !== null) vol = Math.max(0, Math.min(100, +v || 0)); } catch (e) {}
 $("#vol").value = vol;
 const level = () => { if (gain) gain.gain.value = vol / 100; else song.volume = vol / 100; };
-const icon = () => { $("#mbtn").textContent = song.paused || !vol || (ctxM && ctxM.state !== "running") ? "🔇" : "🎵"; };
+const icon = () => { $("#mbtn").textContent = song.paused || !vol || (ctxM && ctxM.state !== "running") ? "🔇" : "🎵"; hint(); };
 function music() {
   if (mOff || document.hidden) return;
   // con AudioContext el volumen también funciona en iPhone
@@ -176,66 +190,74 @@ function music() {
   if (ctxM) ctxM.resume().then(icon).catch(() => {});
   level(); song.play().then(icon).catch(icon);
 }
-// suena en cuanto el navegador lo permite (casi siempre, al primer toque)
-for (const ev of ["pointerup", "keydown"]) addEventListener(ev, e => { if (!e.target.closest || !e.target.closest("#music")) music(); });
+// cualquier toque o tecla despierta los dos (menos en sus propios botones, que ya lo hacen)
+for (const ev of ["pointerup", "touchend", "click", "keydown"]) addEventListener(ev, e => {
+  const on = sel => e.target.closest && e.target.closest(sel);
+  if (!on("#snd") && !ticking()) enable();
+  if (!on("#music") && (song.paused || (ctxM && ctxM.state !== "running"))) music();
+}, true);
 $("#mbtn").onclick = () => { const playing = !song.paused && (!ctxM || ctxM.state === "running"); if (playing) { mOff = true; song.pause(); icon(); } else { mOff = false; if (!vol) { vol = 35; $("#vol").value = vol; } music(); } };
 $("#vol").oninput = e => { vol = +e.target.value; try { localStorage.setItem("vol", vol); } catch (x) {} mOff = false; music(); level(); icon(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden) song.pause(); else music(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) song.pause(); else { music(); enable(); } });
 addEventListener("pagehide", () => song.pause()); addEventListener("pageshow", e => { if (e.persisted) music(); });
-music();
+music(); enable();
 
 /* ---------- Contador (con la hora del servidor, por si el reloj del equipo está mal) ---------- */
 let off = 0, done = false, first = true;
-fetch(location.pathname + "?t=" + Date.now(), {method: "HEAD", cache: "no-store"}).then(r => { const d = Date.parse(r.headers.get("date")); if (d) off = d - Date.now(); }).catch(() => {});
+const synced = fetch(location.pathname + "?t=" + Date.now(), {method: "HEAD", cache: "no-store"}).then(r => { const d = Date.parse(r.headers.get("date")); if (d) off = d - Date.now(); }).catch(() => {});
 function tick() {
   const left = Math.max(0, TARGET - (Date.now() + off)), t = Math.floor(left / 1000);
   [["d", t / 86400], ["h", t % 86400 / 3600], ["m", t % 3600 / 60], ["s", t % 60]].forEach(([id, v]) => { $("#" + id).textContent = String(Math.floor(v)).padStart(2, "0"); });
   if (left <= 0 && !done) {
     done = true; $("#count").classList.add("hidden"); $("#kick").textContent = "¡Feliz Año Nuevo!"; $("#msg").textContent = "Que este año sea nuestro ✨";
-    Fuegos.show(10); $("#gift").classList.remove("hidden");
+    Fuegos.show(10); $("#nyMsg").textContent = "¡Ya puedes abrir tu sorpresa! Escribe tu clave 💛";
   } else if (!done && !first) playTick();
   first = false;
   setTimeout(tick, left > 0 ? (left % 1000 || 1000) + 15 : 1000);
 }
 tick();
 
-/* ---------- Ventana de clave: Navidad o la sorpresa de Año Nuevo ---------- */
+/* ---------- Claves: Navidad (ventana) y la sorpresa de Año Nuevo (caja en la sala de espera) ---------- */
 const MODES = {
   xmas: {title: "Nuestra Navidad 🎄", text: "Coloca la clave que te envié para esa fecha.", page: "navidad.html"},
-  anio: {title: "Tu sorpresa de Año Nuevo 🎆", text: "Coloca tu clave de Año Nuevo.", page: "anio.html"}
+  anio: {page: "anio.html"}
 };
-let mode = "xmas", files = null;
+let files = null;
 const load = () => files || (files = Promise.all([loadVault(), loadAnio()]).catch(e => { files = null; throw e; }));
-const say = t => { $("#keyMsg").textContent = t; };
 const forget = () => { try { ["sk", "ny"].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {} };
 forget(); // se pide cada vez que se entra
-function openModal(m) {
-  mode = m; forget(); say(""); $("#key").value = ""; $("#open").disabled = false; $("#open").textContent = "Ver 🎁";
-  $("#mt").textContent = MODES[m].title; $("#mp").textContent = MODES[m].text;
+function openModal() {
+  forget(); $("#keyMsg").textContent = ""; $("#key").value = ""; $("#open").disabled = false; $("#open").textContent = "Ver 🎁";
+  $("#mt").textContent = MODES.xmas.title; $("#mp").textContent = MODES.xmas.text;
   $("#modal").classList.add("on"); setTimeout(() => $("#key").focus(), 60);
-  load().catch(() => {}); fetch(MODES[m].page).catch(() => {});
+  load().catch(() => {}); fetch(MODES.xmas.page).catch(() => {});
 }
 function closeModal() { $("#modal").classList.remove("on"); if (location.hash) history.replaceState(null, "", location.pathname); }
-$("#xmas").onclick = () => openModal("xmas"); $("#gift").onclick = () => openModal("anio"); $("#close").onclick = closeModal;
+$("#xmas").onclick = openModal; $("#close").onclick = closeModal;
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
-$("#form").addEventListener("submit", async e => {
-  e.preventDefault(); const pass = $("#key").value, btn = $("#open"); if (!pass.trim()) return;
+async function unlock(mode, input, btn, msg) {
+  const pass = input.value, say = t => { msg.textContent = t; };
+  if (!pass.trim()) return;
   btn.disabled = true; btn.textContent = "Abriendo..."; say("");
   try {
+    // la sorpresa no se abre antes de hora: ni siquiera se revisa la clave
+    if (mode === "anio") { await synced; if (Date.now() + off < TARGET) { input.value = ""; say("Todavía no es hora. Se abre cuando el contador llegue a cero ⏳"); btn.disabled = false; btn.textContent = "Ver 🎁"; return; } }
     const [vault, anio] = await load(); let ok = null;
     if (mode === "xmas") { const raw = await tryUnwrap(vault.guest, pass) || await tryUnwrap(vault.admin, pass); if (raw) ok = ["sk", toB64(raw)]; }
     else if (anio) { const raw = await tryUnwrap(anio.key, pass) || await tryUnwrap(anio.admin, pass); if (raw) ok = ["ny", toB64(raw)]; }
     // si aún no se publicó la sorpresa, vale la clave de siempre y se muestran los textos base
     else if (await tryUnwrap(vault.guest, pass) || await tryUnwrap(vault.admin, pass)) ok = ["ny", "base"];
     if (ok) { sessionStorage.setItem(ok[0], ok[1]); location.href = MODES[mode].page; return; }
-    say("Esa no es la clave 💛"); $("#key").select();
+    files = null; say("Esa no es la clave 💛"); input.select();
   } catch (x) { say("No se pudo abrir. Revisa tu conexión."); }
   btn.disabled = false; btn.textContent = "Ver 🎁";
-});
+}
+$("#form").addEventListener("submit", e => { e.preventDefault(); unlock("xmas", $("#key"), $("#open"), $("#keyMsg")); });
+$("#nyForm").addEventListener("submit", e => { e.preventDefault(); unlock("anio", $("#nyKey"), $("#nyOpen"), $("#nyMsg")); });
 // al volver con el botón "atrás" del navegador, la ventana aparece cerrada
-addEventListener("pageshow", e => { if (e.persisted) { closeModal(); forget(); } });
-if (location.hash === "#navidad") openModal("xmas");
+addEventListener("pageshow", e => { if (e.persisted) { closeModal(); forget(); $("#nyKey").value = ""; $("#nyOpen").disabled = false; $("#nyOpen").textContent = "Ver 🎁"; } });
+if (location.hash === "#navidad") openModal();
 setTimeout(() => load().catch(() => {}), 2500);
 protect();
 </script>
