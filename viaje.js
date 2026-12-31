@@ -5,6 +5,11 @@ const Saga = (() => {
   const PLANETAS = [["endor", "ENDOR", "100,180,220"], ["kamino", "KAMINO", "60,110,200"], ["tatooine", "TATOOINE", "200,160,130"], ["hoth", "HOTH", "170,205,235"], ["coruscant", "CORUSCANT", "150,110,200"], ["geonosis", "GEONOSIS", null], ["mustafar", "MUSTAFAR", "235,70,30"]];
   const clip = v => Math.max(0, Math.min(1, v)), smooth = v => { v = clip(v); return v * v * v * (v * (v * 6 - 15) + 10); };
   const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  // saltar pide dos toques, para que no se pierda la intro por un roce
+  function guard(btn, run) {
+    const label = btn.textContent; let armed = 0;
+    btn.onclick = () => { if (armed) { clearTimeout(armed); run(); return; } btn.textContent = "Toca otra vez para saltar"; armed = setTimeout(() => { armed = 0; btn.textContent = label; }, 3000); };
+  }
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
   // imagen con copias reducidas, para que no titile al verse pequeña
   function sprite(img) { const levels = [img]; let l = img; while (l.width > 48) { const c = canvas(l.width / 2, l.height / 2); c.getContext("2d").drawImage(l, 0, 0, c.width, c.height); levels.push(l = c); } return {levels, w: img.width, h: img.height}; }
@@ -95,7 +100,7 @@ const Saga = (() => {
       const hidden = () => { if (stopped()) { anims.forEach(a => a.playState === "running" && a.pause()); music.pause(); } else { anims.forEach(a => a.playState === "paused" && a.play()); if (musicOn && !music.ended) music.play().catch(() => {}); } };
       let musicOn = false;
       const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", hidden); anims.forEach(a => a.cancel()); music.pause(); root.classList.add("hidden"); root.textContent = ""; done(sky.width > 300 ? sky : null); };
-      skip.onclick = finish;
+      guard(skip, finish);
       document.addEventListener("visibilitychange", hidden);
 
       const cv = make("canvas", "crawl"); cv.style.opacity = 0;
@@ -181,7 +186,7 @@ const Saga = (() => {
       root.append(cv, skip);
       let over = false, raf = 0, launched = false;
       const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); if (!launched) onShip(); root.classList.add("hidden"); root.textContent = ""; done(); };
-      skip.onclick = () => { onSkip(); finish(); };
+      guard(skip, () => { onSkip(); finish(); });
       const W = root.clientWidth, H = root.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5), c = cv.getContext("2d"), tall = W < H;
       cv.width = W * dpr; cv.height = H * dpr;
       // todo se prepara al tamaño final una sola vez: así la bajada va fluida

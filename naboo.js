@@ -118,6 +118,9 @@ const Naboo = (() => {
   .nb .meses .pill.hid{display:block!important;visibility:hidden}
   .nb .girar{display:none}
   .nb.port .girar{display:block;left:50%;transform:translateX(-50%);top:520px;width:330px;text-align:center;color:#b9ab86;font-size:15px}
+  .nb button.quit{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));font-size:14px;padding:8px 16px;min-height:44px;opacity:.75}
+  /* celular echado: solo el botón de silencio, y cartel y tarjetas un poco más abajo */
+  .nb.tight .vol input{display:none}.nb.land.tight .poster,.nb.land.tight .card{top:136px}
   .nb .vol{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
   .nb .vol button{width:46px;height:46px;border-radius:50%;display:grid;place-content:center}.nb .vol svg{width:24px;height:24px}
   .nb .vol input{width:96px;accent-color:#e8c36a;touch-action:pan-x}
@@ -132,7 +135,7 @@ const Naboo = (() => {
   // achica la letra hasta que el texto entre completo (nunca sale barra para desplazar)
   const fit = (el, max, min) => { let s = max; el.style.fontSize = s + "px"; while (s > min && el.scrollHeight > el.clientHeight) el.style.fontSize = --s + "px"; };
 
-  function open(root, stopped, {data = {}, photo = async () => null, music = null, preview = false} = {}) {
+  function open(root, stopped, {data = {}, photo = async () => null, music = null, preview = false, exit = null} = {}) {
     root.textContent = ""; root.style.cursor = "auto";
     if (!document.getElementById("nbcss")) { const st = document.createElement("style"); st.id = "nbcss"; st.textContent = CSS; document.head.append(st); }
     const nb = document.createElement("div"); nb.className = "nb"; root.append(nb);
@@ -140,7 +143,7 @@ const Naboo = (() => {
     <div class="sc s-naboo"><div class="zoom" style="position:absolute;inset:0"><div class="pan">${video("naboo")}<button class="couple" type="button" aria-label="Tócanos"></button><img class="sil" alt="" src="viaje/siluetas.webp"><button class="touch" type="button">Tócanos</button></div></div>
       <div class="ui"><div class="t"><b>Naboo</b><span>El punto de partida</span></div>
       <button class="ar arL" type="button" data-go="luke" aria-label="Cierre de 2026">${chev(-1)}</button><div class="tag tagL">Cierre de 2026</div>
-      <button class="ar arR" type="button" data-go="boda" aria-label="Inicio de 2027">${chev(1)}</button><div class="tag tagR">Inicio de 2027</div></div></div>
+      <button class="ar arR" type="button" data-go="boda" aria-label="Inicio de 2027">${chev(1)}</button><div class="tag tagR">Inicio de 2027</div></div><button class="pill quit" type="button">Salir</button></div>
     <div class="sc s-prado">${video("prado")}<div class="ui">
       <button class="pill open-l" type="button">Abrir la carta</button><div class="girar">Gira tu celular para verlo en grande</div>
       <button class="ar home" type="button" data-go="naboo" aria-label="Volver a Naboo">${chev(-1)}</button><div class="tag back-l">Volver a Naboo</div>
@@ -161,6 +164,7 @@ const Naboo = (() => {
     <div class="vol"><input type="range" min="0" max="1" step=".05" value="1" aria-label="Volumen"><button type="button" aria-label="Silenciar o activar la música"></button></div>`;
     const $ = s => nb.querySelector(s), all = s => [...nb.querySelectorAll(s)];
     all("video").forEach(v => { v.muted = true; });
+    if (exit) $(".quit").onclick = exit; else $(".quit").classList.add("hid");
 
     // fecha en que empezaron (la pone él en el panel); sin ella no hay días ni aniversario
     const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(data.inicio || ""), day = m ? +m[3] : 0, first = m ? +m[2] - 7 : 0;
@@ -251,7 +255,10 @@ const Naboo = (() => {
     const place = () => { pan.style.transform = `translateX(${-x}px)`; };
     function size() {
       W = nb.clientWidth || innerWidth; H = nb.clientHeight || innerHeight;
-      const port = H > W * 1.1, dw = port ? 390 : 1280, dh = port ? 844 : 720, k = Math.min(W / dw, H / dh), ox = (W - dw * k) / 2, oy = (H - dh * k) / 2;
+      const port = H > W * 1.1, dw = port ? 390 : 1280, dh = port ? 844 : 720;
+      // en vertical se deja libre la franja de arriba (volumen): el título nunca queda debajo
+      const k = port ? Math.min(W / dw, (H - 62) / 776) : Math.min(W / dw, H / dh), ox = (W - dw * k) / 2, oy = port ? Math.max((H - dh * k) / 2, 62 - 66 * k) : (H - dh * k) / 2;
+      nb.classList.toggle("tight", !port && k < .8);
       nb.classList.toggle("port", port); nb.classList.toggle("land", !port);
       all(".ui").forEach(u => Object.assign(u.style, {width: dw + "px", height: dh + "px", left: ox + "px", top: oy + "px", transform: `scale(${k})`}));
       all(".sc>video").forEach(v => {
@@ -265,7 +272,7 @@ const Naboo = (() => {
       Object.assign(pan.style, {width: w + "px", height: h + "px", top: pt + "px"});
       Object.assign($(".couple").style, {left: w * .388 + "px", top: h * .72 + "px", width: w * .11 + "px", height: h * .155 + "px"});
       Object.assign($(".sil").style, {left: w * 700 / 1920 + "px", top: h * 740 / 1080 + "px", width: w * 300 / 1920 + "px", height: h * 220 / 1080 + "px"});
-      Object.assign($(".touch").style, {left: w * COUPLE.x + "px", top: h * .885 + "px"});
+      Object.assign($(".touch").style, {left: w * COUPLE.x + "px", top: Math.min(h * .885, H - pt - 56) + "px"});
       // en el celular se empieza mirando a la pareja
       x = clamp(W < w * .7 ? w * COUPLE.x - W / 2 : (w - W) / 2); place();
     }
@@ -294,7 +301,14 @@ const Naboo = (() => {
       if (still !== was) { was = still; play(); }
       idle = Math.max(0, idle - dt);
       // paseo lento de lado a lado, solo cuando la pantalla recorta mucho (nunca se acerca)
-      if (dt && scene === "naboo" && !drag && !idle && W < w * .7) { x += dir * 14 * dt; if (x <= 0 || x >= w - W) { dir = x <= 0 ? 1 : -1; x = clamp(x); } place(); }
+      if (dt && scene === "naboo" && !drag && !idle && W < w * .7) {
+        // va y viene solo mientras la pareja se ve entera: al llegar a taparla, regresa
+        const m = w * .012, a = clamp(w * .521 + m - W), b = clamp(w * .364 - m), min = Math.min(a, b), max = Math.max(a, b);
+        if (x < min - 1) dir = 1; else if (x > max + 1) dir = -1;   // si ella la arrastró lejos, vuelve sin saltos
+        const out = x < min - 1 || x > max + 1; x = clamp(x + dir * (out ? 60 : 14) * dt);
+        if (!out && (x <= min || x >= max)) { dir = x <= min ? 1 : -1; x = Math.max(min, Math.min(max, x)); }
+        place();
+      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
