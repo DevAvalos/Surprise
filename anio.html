@@ -44,6 +44,12 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 @media (max-height:520px){#again{bottom:8px;min-height:36px}}
 @keyframes in{from{opacity:0}to{opacity:1}}
 #veil{position:fixed;left:-10%;top:-10%;width:120%;height:120%;z-index:3;pointer-events:none;opacity:0}
+/* respuesta al tocar y al pasar el mouse */
+button{transition:scale .1s,filter .15s}
+button:not(.couple):active{scale:.94}
+@media (hover:hover){button:not(.couple):hover{filter:brightness(1.25) drop-shadow(0 0 10px rgba(255,210,90,.55))}}
+.turn{display:none;font-size:.9rem}
+@media (orientation:portrait) and (pointer:coarse){.turn{display:block}}
 .hidden{display:none!important}
 </style>
 </head>
@@ -57,7 +63,7 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 <button id="pause" class="hidden" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 <div id="sound" class="hidden"><input type="range" min="0" max="1" step=".05" value="1" aria-label="Volumen"><button type="button" aria-label="Silenciar o activar el sonido"></button></div>
 <div id="held" class="hidden"><button id="resume" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button></div>
-<div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar</button><p>Sube el volumen</p></div>
+<div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar</button><p>Sube el volumen</p><p class="turn">Se ve mejor con el celular echado 📱↻</p></div>
 <audio id="song" src="viaje/intro-saga.mp3" preload="auto"></audio>
 <audio id="engine" src="viaje/halcon.mp3" preload="auto"></audio>
 <audio id="march" src="viaje/llegada.mp3" preload="auto"></audio>
