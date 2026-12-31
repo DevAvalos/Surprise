@@ -73,7 +73,7 @@ const Naboo = (() => {
   .nb.land .close-l{left:50%;transform:translateX(-50%);top:646px}
   .nb.land .photo{left:56px;top:124px;width:360px;height:470px;padding:16px 16px 10px}
   .nb.land .story{left:446px;top:150px;width:330px;height:420px}
-  .nb.land .prev{left:190px;top:636px}.nb.land .count{left:412px;top:643px}.nb.land .next{left:494px;top:636px}
+  .nb.land .meses{left:416px;top:636px;gap:18px}
   .nb.land .card{top:122px;width:264px;height:500px}.nb.land .c1{left:694px}.nb.land .c2{left:986px}
   .nb.land .fig{height:250px}.nb.land .fig .c{height:250px}.nb.land .fig .r{height:155px}
   .nb.land .count-down{right:36px;top:652px;font-size:19px}
@@ -93,7 +93,7 @@ const Naboo = (() => {
   .nb.port .close-l{left:50%;transform:translateX(-50%);top:726px}
   .nb.port .photo{left:72px;top:384px;width:246px;height:218px;padding:9px 9px 6px}.nb.port .photo .m{font-size:17px;margin-top:4px}
   .nb.port .story{left:16px;top:612px;width:358px;height:110px;padding:8px 12px;gap:4px}.nb.port .story h3{font-size:19px}.nb.port .story hr{display:none}.nb.port .story p{font-size:14px;line-height:1.35}
-  .nb.port .prev{left:12px;top:732px}.nb.port .count{left:170px;top:739px}.nb.port .next{right:12px;top:732px}
+  .nb.port .meses{left:50%;top:732px;gap:8px}
   .nb.port .card{top:356px;width:172px;height:360px;padding:14px 8px}.nb.port .c1{left:14px}.nb.port .c2{left:204px}
   .nb.port .who{font-size:10px;letter-spacing:1px}.nb.port .back{font-size:14px}
   .nb.port .fig{height:180px}.nb.port .fig .c{height:180px}.nb.port .fig .r{height:112px}
@@ -102,6 +102,9 @@ const Naboo = (() => {
   .nb.port .ours{left:50%;transform:translateX(-50%);top:786px;font-size:15px;padding:9px 16px}
   .nb.port .poster{left:12px;top:350px;width:366px}
 
+  .nb .meses{position:absolute;transform:translateX(-50%);display:flex;align-items:center}
+  /* el botón que no toca queda invisible pero ocupa su sitio, así el contador no se mueve */
+  .nb .meses .pill.hid{display:block!important;visibility:hidden}
   .nb .vol{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
   .nb .vol button{width:46px;height:46px;border-radius:50%;display:grid;place-content:center}.nb .vol svg{width:24px;height:24px}
   .nb .vol input{width:96px;accent-color:#e8c36a;touch-action:pan-x}
@@ -130,7 +133,7 @@ const Naboo = (() => {
     <div class="sc s-luke">${video("luke")}<div class="ui"><div class="t"><b>Cierre de 2026</b><span>Dos soles, como nosotros dos</span></div>
       <div class="photo"><div class="im">${SOLES}<img alt="" class="hid"></div><div class="m"></div></div>
       <div class="story"><h3></h3><hr><p></p></div>
-      <button class="pill prev" type="button">Mes anterior</button><div class="tag count"></div><button class="pill next" type="button">Mes siguiente</button>
+      <div class="meses"><button class="pill prev" type="button">Mes anterior</button><div class="tag count"></div><button class="pill next" type="button">Mes siguiente</button></div>
       <button class="ar lhome" type="button" data-go="naboo" aria-label="Volver a Naboo">${chev(1)}</button><div class="tag back-r">Volver a Naboo</div></div></div>
     <div class="sc s-boda">${video("boda")}<div class="ui"><div class="t"><b>Inicio de 2027</b><span>Nuestro intercambio de droides</span></div>
       <button class="pill swap" type="button">Intercambiar droides</button>
