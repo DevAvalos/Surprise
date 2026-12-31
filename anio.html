@@ -50,6 +50,12 @@ button:not(.couple):active{scale:.94}
 @media (hover:hover){button:not(.couple):hover{filter:brightness(1.25) drop-shadow(0 0 10px rgba(255,210,90,.55))}}
 .turn{display:none;font-size:.9rem}
 @media (orientation:portrait) and (pointer:coarse){.turn{display:block}}
+#ask{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:1.2rem;background:rgba(0,0,0,.82)}
+#ask div{display:grid;justify-items:center;gap:.9rem;width:min(360px,100%);padding:1.6rem 1.3rem;border-radius:22px;background:#141109;border:1px solid rgba(232,185,60,.5);text-align:center}
+#ask h2{font-size:1.2rem;color:#ffe29a}#ask p{color:#d8cdb0;line-height:1.5}
+#stay{min-height:56px;width:100%;font-size:1.05rem;color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);border:0}
+#quit{background:none;border:0;color:#9d9378;text-decoration:underline;margin-top:.6rem}
+#direct{background:none!important;color:#ffdf7e!important;border:1px solid rgba(232,185,60,.5)!important;font-size:.95rem!important;min-height:48px!important}
 .hidden{display:none!important}
 </style>
 </head>
@@ -63,7 +69,8 @@ button:not(.couple):active{scale:.94}
 <button id="pause" class="hidden" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 <div id="sound" class="hidden"><input type="range" min="0" max="1" step=".05" value="1" aria-label="Volumen"><button type="button" aria-label="Silenciar o activar el sonido"></button></div>
 <div id="held" class="hidden"><button id="resume" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button></div>
-<div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar</button><p>Sube el volumen</p><p class="turn">Se ve mejor con el celular echado 📱↻</p></div>
+<div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar</button><button type="button" id="direct" class="hidden">Ir directo a Naboo</button><p>Sube el volumen</p><p class="turn">Se ve mejor con el celular echado 📱↻</p></div>
+<div id="ask" class="hidden" role="dialog" aria-modal="true"><div><h2>¿Seguro que quieres salir?</h2><p>Se cierra todo: volverás al contador y tendrás que poner tu clave otra vez.</p><button type="button" id="stay">Quedarme aquí</button><button type="button" id="quit">Sí, cerrar todo</button></div></div>
 <audio id="song" src="viaje/intro-saga.mp3" preload="auto"></audio>
 <audio id="engine" src="viaje/halcon.mp3" preload="auto"></audio>
 <audio id="march" src="viaje/llegada.mp3" preload="auto"></audio>
@@ -77,6 +84,14 @@ button:not(.couple):active{scale:.94}
 const $ = s => document.querySelector(s);
 const preview = location.hash === "#vista";
 const leave = () => location.replace("./");
+// cerrar por error cuesta caro (clave y animación otra vez): se pregunta antes, también con el botón "atrás"
+let guarding = false;
+const ask = () => $("#ask").classList.remove("hidden");
+const hold_ = e => { e.preventDefault(); e.returnValue = ""; };
+function guard() { if (preview || guarding) return; guarding = true; history.pushState({s: 1}, ""); addEventListener("popstate", () => { if (guarding) { history.pushState({s: 1}, ""); ask(); } }); addEventListener("beforeunload", hold_); }
+$("#stay").onclick = () => $("#ask").classList.add("hidden");
+$("#quit").onclick = () => { guarding = false; removeEventListener("beforeunload", hold_); leave(); };
+const seen = () => { try { return localStorage.getItem("visto") === "1"; } catch (e) { return false; } };
 let photoKey = null, data = null;
 // las fotos van cifradas en fotos/<id>.json; en la vista previa llegan ya abiertas (src)
 async function photo(planet) {
@@ -92,7 +107,13 @@ const song = $("#song"), engine = $("#engine"), march = $("#march"), home = $("#
 const LLEGADA = 43.2, DESPEGUE = LLEGADA - Saga.ARRIVE;
 // el navegador solo deja sonar después de un toque: se piden los audios en ese toque
 function unlock() { for (const a of [song, engine, march]) { a.muted = true; a.play().then(() => { if (a.muted) { a.pause(); a.currentTime = 0; a.muted = VOL.m; } }).catch(() => { a.muted = VOL.m; }); } }
-const tap = () => new Promise(ok => { $("#gate").classList.remove("hidden"); $("#start").onclick = () => { unlock(); $("#gate").classList.add("hidden"); ok(); }; });
+const tap = () => new Promise(ok => {
+  $("#gate").classList.remove("hidden");
+  const go = direct => () => { if (direct) home.play().catch(() => {}); else unlock(); guard(); $("#gate").classList.add("hidden"); ok(direct); };
+  $("#start").onclick = go(false);
+  // si ya llegó una vez a Naboo, puede volver sin ver todo de nuevo
+  if (!preview && seen()) { $("#direct").classList.remove("hidden"); $("#direct").onclick = go(true); }
+});
 // null si la música no está sonando de verdad (cargando o bloqueada): la animación sigue sola
 const playing = () => (!march.paused && !march.ended && march.readyState > 2 && march.currentTime > .05 ? march.currentTime : null);
 
@@ -137,7 +158,19 @@ async function show(d) {
   };
   // el viaje se prepara mientras tanto, para que empiece sin ningún hueco
   const ready = Saga.viaje($("#view"), photo, arrived);
-  await tap();
+  // entrar a Naboo: la música empieza con el mismo toque (el navegador lo exige) y se atraviesan las nubes
+  const enter = async () => {
+    riding = false; engine.pause(); march.pause(); home.currentTime = 0; home.play().catch(() => {});
+    for (const id of ["#enterN", "#again", "#pause", "#held", "#sound"]) $(id).classList.add("hidden");
+    const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
+    await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
+    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo, music: home, preview, exit: ask}); $("#view").classList.add("hidden"); if (trip) trip.end();   // el viaje ya no se ve: se deja de dibujar
+    await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
+    veil.classList.add("hidden");   // dentro de Naboo no hay pausa
+    if (!preview) try { localStorage.setItem("visto", "1"); } catch (e) {}
+  };
+  const direct = await tap();
+  if (direct) { Naboo.preload(); return enter(); }
   // mientras dura la intro y el viaje se baja lo de Naboo: primero su canción, luego los videos
   (async () => {
     try { const r = await fetch("viaje/naboo-musica.mp3", {priority: "low"}); if (r.ok) { const url = URL.createObjectURL(await r.blob()); if (home.paused && !home.currentTime) home.src = url; } } catch (e) {}
@@ -153,17 +186,7 @@ async function show(d) {
     await run();
     trip.restart(); $("#again").classList.add("hidden"); $("#enterN").classList.add("hidden"); riding = true;
   };
-  $("#enterN").onclick = async () => {
-    // la música empieza con el mismo toque (el navegador lo exige)
-    riding = false; engine.pause(); march.pause(); home.currentTime = 0; home.play().catch(() => {});
-    for (const id of ["#enterN", "#again", "#pause", "#held", "#sound"]) $(id).classList.add("hidden");
-    // atravesamos las nubes
-    const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
-    await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
-    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo, music: home, preview}); $("#view").classList.add("hidden"); trip.end();   // el viaje ya no se ve: se deja de dibujar
-    await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
-    veil.classList.add("hidden");   // dentro de Naboo no hay pausa
-  };
+  $("#enterN").onclick = enter;
 }
 // nubes blancas dibujadas para la entrada a Naboo
 function clouds(cv) {
