@@ -32,8 +32,20 @@ const DEFAULT_ANIO = {
   fotos: {},
   // lo de Naboo: lo personal (carta, fecha y frases) se escribe en el panel y viaja cifrado
   naboo: {
-    inicio: "", carta: "", frases: {},
+    inicio: "", frases: {},
+    carta: "Mi Beba:\n\nCada planeta de este viaje me trajo hasta aquí, contigo. Que 2027 nos encuentre igual de cerca, y con muchas historias nuevas.\n\nTe amo,\nBebo",
     c3po: "Te voy a hablar claro y a acompañarte, incluso cuando me ponga nervioso.",
     r2: "Voy a ser leal y quedarme a tu lado, aunque todo se complique."
   }
 };
+
+// en el celular la página se comporta como una app: nada se subraya, no hay zoom ni menú al dejar el dedo (en PC el zoom sigue libre)
+function protect() {
+  const st = document.createElement("style");
+  st.textContent = "*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}img,video,canvas{-webkit-user-drag:none}html,body{touch-action:pan-x pan-y}";
+  document.head.append(st);
+  const stop = e => { if (!e.target.closest || !e.target.closest("input,textarea")) e.preventDefault(); };
+  for (const n of ["selectstart", "dragstart", "gesturestart", "gesturechange"]) document.addEventListener(n, stop, {passive: false});
+  document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+  if (matchMedia("(pointer: coarse)").matches) { document.addEventListener("contextmenu", stop); document.addEventListener("dblclick", stop, {passive: false}); }
+}

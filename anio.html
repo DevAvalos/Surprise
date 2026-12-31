@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Feliz 2027 🎆</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300;700&family=Great+Vibes&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Libre Franklin","Franklin Gothic Medium",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -29,10 +29,13 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 #again{position:fixed;z-index:1;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom))}
 #gate{position:fixed;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:1rem;background:#000;color:#b9ab86;text-align:center;padding:1.5rem}
 #gate button{font-size:1.05rem;min-height:56px;padding:0 1.8rem;color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);border:0}
-#pause{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;padding:0;font-size:1.1rem}
+#pause{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:46px;height:46px;padding:0;display:grid;place-items:center}
+#pause svg{width:22px;height:22px;display:block}
 #held{position:fixed;inset:0;z-index:4;display:grid;place-content:center;background:rgba(0,0,0,.35)}
-#resume{width:96px;height:96px;font-size:2.4rem;padding:0 0 0 .2em}
-#enterN{position:fixed;z-index:1;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:1.05rem;min-height:54px;padding:0 1.8rem;color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);border:0;box-shadow:0 0 28px rgba(255,210,90,.55);animation:in .9s both}
+#resume{width:96px;height:96px;padding:0;display:grid;place-items:center}
+#resume svg{width:42px;height:42px;display:block}
+#enterN{position:fixed;z-index:1;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(1.2rem,2.6vw,1.6rem);letter-spacing:.08em;text-transform:uppercase;min-height:68px;padding:0 2.6rem;color:#ffe29a;background:#0a0a0e;border:3px solid #ffd95a;box-shadow:0 0 0 5px rgba(0,0,0,.65),0 0 34px 8px rgba(255,210,90,.6);animation:in .9s both,beat 1.6s 1s ease-in-out infinite}
+@keyframes beat{50%{transform:translateX(-50%) scale(1.07);box-shadow:0 0 0 5px rgba(0,0,0,.65),0 0 52px 16px rgba(255,210,90,.8)}}
 @keyframes in{from{opacity:0}to{opacity:1}}
 #veil{position:fixed;left:-10%;top:-10%;width:120%;height:120%;z-index:3;pointer-events:none;opacity:0}
 .hidden{display:none!important}
@@ -44,16 +47,15 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 <div id="flight" class="hidden"></div>
 <div id="world" class="hidden"></div>
 <canvas id="veil" class="hidden"></canvas>
-<button id="enterN" class="hidden" type="button">Entrar a Naboo ✨</button>
-<button id="pause" class="hidden" type="button" aria-label="Pausa">⏸︎</button>
-<div id="held" class="hidden"><button id="resume" type="button" aria-label="Continuar">▶︎</button></div>
-<div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar ✨</button><p>Sube el volumen 🔊</p></div>
+<button id="enterN" class="hidden" type="button">Entrar a Naboo</button>
+<button id="pause" class="hidden" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+<div id="held" class="hidden"><button id="resume" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button></div>
+<div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar</button><p>Sube el volumen</p></div>
 <audio id="song" src="viaje/intro-saga.mp3" preload="auto"></audio>
 <audio id="engine" src="viaje/halcon.mp3" preload="auto"></audio>
 <audio id="march" src="viaje/llegada.mp3" preload="auto"></audio>
 <audio id="home" src="viaje/naboo-musica.mp3" preload="none" loop></audio>
-<button class="out" id="out" type="button">← Salir</button>
-<button id="again" class="hidden" type="button">Ver otra vez 🚀</button>
+<button id="again" class="hidden" type="button">Ver otra vez</button>
 <script src="comun.js"></script>
 <script src="viaje.js"></script>
 <script src="naboo.js"></script>
@@ -96,12 +98,12 @@ async function show(d) {
     if (Saga.stopped()) { if (!resume) { resume = [engine, march, home].filter(a => !a.paused); resume.forEach(a => a.pause()); } }
     else if (resume) { resume.forEach(a => a.play().catch(() => {})); resume = null; }
   });
-  const hold = on => { $("#held").classList.toggle("hidden", !on); $("#pause").textContent = on ? "▶\ufe0e" : "⏸\ufe0e"; Saga.pausa(on); };
+  const hold = on => { $("#held").classList.toggle("hidden", !on); $("#pause").innerHTML = on ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'; Saga.pausa(on); };
   $("#pause").onclick = () => hold($("#held").classList.contains("hidden"));
   $("#resume").onclick = () => hold(false);
   const arrived = () => {
     $("#again").classList.remove("hidden");
-    const b = $("#enterN"); b.style.top = Math.min(trip.under(), innerHeight - 150) + "px"; b.classList.remove("hidden");
+    const b = $("#enterN"); b.style.top = Math.min(trip.under() + Math.max(48, innerHeight * .08), innerHeight - 96) + "px"; b.classList.remove("hidden");
   };
   const run = async () => {
     const skyImg = await Saga.intro($("#intro"), text, song);
@@ -124,13 +126,13 @@ async function show(d) {
   $("#enterN").onclick = async () => {
     // la música empieza con el mismo toque (el navegador lo exige)
     riding = false; engine.pause(); march.pause(); home.currentTime = 0; home.play().catch(() => {});
-    for (const id of ["#enterN", "#again", "#pause"]) $(id).classList.add("hidden");
+    for (const id of ["#enterN", "#again", "#pause", "#held"]) $(id).classList.add("hidden");
     // atravesamos las nubes
     const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
     await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
-    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo}); $("#view").classList.add("hidden");
+    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo, music: home, preview}); $("#view").classList.add("hidden");
     await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
-    veil.classList.add("hidden"); $("#pause").classList.remove("hidden");
+    veil.classList.add("hidden");   // dentro de Naboo no hay pausa
   };
 }
 // nubes blancas dibujadas para la entrada a Naboo
@@ -139,8 +141,7 @@ function clouds(cv) {
   c.fillStyle = "rgba(214,232,244,.75)"; c.fillRect(0, 0, w, h);
   for (let i = 0; i < 90; i++) { const x = Math.random() * w, y = Math.random() * h, r = 30 + Math.random() * 90, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
 }
-$("#out").onclick = () => { try { sessionStorage.removeItem("ny"); } catch (e) {} leave(); };
-if (preview) $("#out").classList.add("hidden");
+protect();
 
 (async () => {
   try {
