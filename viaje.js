@@ -90,7 +90,7 @@ const Saga = (() => {
       const make = (tag, cls, parent = root, value) => { const e = document.createElement(tag); e.className = cls; if (value) e.textContent = value; parent.append(e); return e; };
       root.textContent = ""; root.classList.remove("hidden");
       const sky = make("canvas", "isky"); sky.width = innerWidth; sky.height = innerHeight;
-      const skip = make("button", "skip", root, "Saltar intro ⏭"); skip.type = "button";
+      const skip = make("button", "skip", root, "Saltar intro"); skip.type = "button";
       const play = (el, frames, o) => { const a = el.animate(frames, {fill: "both", ...o}); anims.push(a); if (stopped()) a.pause(); return a; };
       const hidden = () => { if (stopped()) { anims.forEach(a => a.playState === "running" && a.pause()); music.pause(); } else { anims.forEach(a => a.playState === "paused" && a.play()); if (musicOn && !music.ended) music.play().catch(() => {}); } };
       let musicOn = false;
@@ -177,7 +177,7 @@ const Saga = (() => {
     return new Promise(done => {
       root.textContent = ""; root.classList.remove("hidden");
       const cv = document.createElement("canvas"); cv.className = "scene";
-      const skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Saltar ⏭";
+      const skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Saltar";
       root.append(cv, skip);
       let over = false, raf = 0, launched = false;
       const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); if (!launched) onShip(); root.classList.add("hidden"); root.textContent = ""; done(); };
@@ -212,6 +212,13 @@ const Saga = (() => {
         c.globalAlpha = 1;
         glowRim(c, pts, width, flick);
       };
+      // la nave arranca del todo fuera de la pantalla y se asoma de a poco: se busca hacia atrás el instante en que aún no se ve
+      const hidden = T => {
+        const f = decay(T), q = f / decay(frames[0].t), [ax, ay] = screen(VP[0] + (P0[0] - VP[0]) * f, VP[1] + (P0[1] - VP[1]) * f), [x, y, w] = frames[0].r;
+        const left = ax + (x - frames[0].p[0]) * q * k, top = ay + (y - frames[0].p[1]) * q * k;
+        return left + w * q * k < -8 || top > H + 8;
+      };
+      let IN = 0; while (IN > -4 && !hidden(IN)) IN -= .02;
       const streaks = [...Array(220)].map(() => ({a: Math.random() * 7, r: Math.random(), s: .4 + Math.random() * .6}));
       const frame = t => {
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -219,8 +226,8 @@ const Saga = (() => {
         c.drawImage(sky, 0, Math.round(-cam * cv.height));
         c.drawImage(earth, Math.round(ox * dpr), Math.round((oy + (1 - cam) * H) * dpr));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const T1 = tall ? .7 : 0;   // en el celular empieza ya asomando, para que no tarde en aparecer
-        if (t >= T0 && t < TS) fly(t, T1 + (t - T0) * (SPAN - T1) / (TS - T0));
+        // entra despacio (la punta primero) y toma ritmo sin saltos hasta el final
+        if (t >= T0 && t < TS) { const p = (t - T0) / (TS - T0); fly(t, IN + (SPAN - IN) * (.45 * p + .55 * p * p)); }
         const last = decay(SPAN), [gx, gy] = screen(VP[0] + (P0[0] - VP[0]) * last, VP[1] + (P0[1] - VP[1]) * last), glint = clip(1 - Math.abs(t - TS) / .3);
         if (glint > 0) { c.globalAlpha = glint; c.fillStyle = "#e1f5ff"; c.beginPath(); c.arc(gx, gy, 2 + 5 * glint, 0, 7); c.fill(); c.fillRect(gx - 34 * glint, gy - 1, 68 * glint, 2); c.globalAlpha = 1; }
         // un segundo después: salto al hiperespacio

@@ -109,7 +109,7 @@ html.viewing,html.viewing body{overflow:hidden}
 
   <section class="card">
     <h2>Naboo: la carta</h2>
-    <small>Se abre al tocar a la pareja. Si la dejas vacía, el botón no aparece.</small>
+    <small>Se abre en la escena del prado. Si la dejas vacía sale un mensaje corto de ejemplo, así que escribe el tuyo.</small>
     <label>Tu carta<textarea id="carta"></textarea></label>
   </section>
 
@@ -118,6 +118,12 @@ html.viewing,html.viewing body{overflow:hidden}
     <label>El día que empezaron<input id="inicio" type="date"></label>
     <small>Con esa fecha salen "nuestro primer día", los meses cumplidos y la cuenta al aniversario.</small>
     <div id="meses" style="display:grid;gap:.7rem"></div>
+  </section>
+
+  <section class="card">
+    <h2>Naboo: nuestra foto de la boda</h2>
+    <small>Baja como un cartel junto a las tarjetas. Horizontal se ve mejor.</small>
+    <div id="nuestra"></div>
   </section>
 
   <section class="card">
@@ -193,7 +199,7 @@ function fill() {
   $("#meses").innerHTML = "";
   MONTHS.forEach((name, i) => {
     const id = "mes" + (i + 7), box = document.createElement("div"); box.id = "row-" + id;
-    const label = document.createElement("label"); label.textContent = "Frase de " + name.toLowerCase();
+    const label = document.createElement("label"); label.textContent = "Qué pasó en " + name.toLowerCase() + " (se lee junto a la foto)";
     const text = document.createElement("textarea"); text.className = "short"; text.id = "frase-" + id; text.value = S.data.naboo.frases[id] || ""; label.append(text);
     const wrap = document.createElement("div"); wrap.style.cssText = "display:grid;gap:.4rem"; wrap.append(box, label); $("#meses").append(wrap);
   });
@@ -201,7 +207,7 @@ function fill() {
 }
 function stops() {
   $("#viaje").innerHTML = "";
-  const slots = [...PLANETS.map(n => [n, n.toLowerCase(), $("#viaje")]), ...MONTHS.map((n, i) => [n, "mes" + (i + 7), $("#row-mes" + (i + 7))])];
+  const slots = [...PLANETS.map(n => [n, n.toLowerCase(), $("#viaje")]), ...MONTHS.map((n, i) => [n, "mes" + (i + 7), $("#row-mes" + (i + 7))]), ["Nuestra foto", "boda", $("#nuestra")]];
   for (const [name, id, box] of slots) {
     if (box.id !== "viaje") box.innerHTML = "";
     const photo = S.data.fotos[id];
@@ -212,7 +218,7 @@ function stops() {
     const file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; pick.append(file);
     file.onchange = async () => {
       if (!file.files[0]) return; status("Preparando foto...");
-      try { const url = await shrink(file.files[0]), key = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join(""); S.photos[key] = url; S.fresh.add(key); S.data.fotos[id] = key; stops(); dirty(); }
+      try { const url = await shrink(file.files[0], id === "boda" ? 1600 : 1100), key = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join(""); S.photos[key] = url; S.fresh.add(key); S.data.fotos[id] = key; stops(); dirty(); }
       catch (e) { status("No pude leer esa foto. Prueba con JPG o PNG."); }
     };
     row.append(pick);
@@ -222,8 +228,8 @@ function stops() {
 }
 const photoIds = () => Object.values(S.data.fotos).filter(Boolean);
 // achica la foto (y de paso borra los datos ocultos como la ubicación)
-async function shrink(file) {
-  const bmp = await createImageBitmap(file, {imageOrientation: "from-image"}), k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
+async function shrink(file, max = 1100) {
+  const bmp = await createImageBitmap(file, {imageOrientation: "from-image"}), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", .82);
