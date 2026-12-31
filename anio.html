@@ -95,7 +95,7 @@ async function show(d) {
   const text = {...DEFAULT_ANIO.intro, ...d.intro};
   // se van bajando las imágenes del viaje mientras pasa la intro
   ["orbita", "nave", "brillo", "endor", "kamino", "tatooine", "hoth", "coruscant", "geonosis", "mustafar", "naboo"].forEach(n => { new Image().src = `viaje/${n}.webp`; });
-  Saga.preload(); Naboo.preload();
+  Saga.preload();
   let trip = null, riding = false, resume = null;
   // el sonido del halcón acompaña bajito a la canción y se apaga al llegar
   const roar = () => { engine.muted = VOL.m; engine.volume = .45 * VOL.v; engine.currentTime = 0; engine.play().catch(() => {}); };
@@ -132,6 +132,11 @@ async function show(d) {
   // el viaje se prepara mientras tanto, para que empiece sin ningún hueco
   const ready = Saga.viaje($("#view"), photo, arrived);
   await tap();
+  // mientras dura la intro y el viaje se baja lo de Naboo: primero su canción, luego los videos
+  (async () => {
+    try { const r = await fetch("viaje/naboo-musica.mp3", {priority: "low"}); if (r.ok) { const url = URL.createObjectURL(await r.blob()); if (home.paused && !home.currentTime) home.src = url; } } catch (e) {}
+    Naboo.preload();
+  })();
   $("#pause").classList.remove("hidden"); $("#sound").classList.remove("hidden");
   await run();
   trip = await ready; trip.start();
@@ -149,7 +154,7 @@ async function show(d) {
     // atravesamos las nubes
     const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
     await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
-    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo, music: home, preview}); $("#view").classList.add("hidden");
+    $("#world").classList.remove("hidden"); Naboo.open($("#world"), Saga.stopped, {data: {...DEFAULT_ANIO.naboo, ...data.naboo}, photo, music: home, preview}); $("#view").classList.add("hidden"); trip.end();   // el viaje ya no se ve: se deja de dibujar
     await veil.animate([{opacity: 1, transform: "scale(1.5)"}, {opacity: 0, transform: "scale(2.3)"}], {duration: 1800, easing: "ease-out", fill: "forwards"}).finished;
     veil.classList.add("hidden");   // dentro de Naboo no hay pausa
   };

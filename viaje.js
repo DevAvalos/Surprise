@@ -338,19 +338,19 @@ const Saga = (() => {
       if (t < .6) { ctx.globalAlpha = 1 - clip(t / .6); ctx.fillStyle = "#cfe3f5"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     }
 
-    let t = 0, last = 0, raf = 0, told = false, clock = () => null;
+    let t = 0, last = 0, raf = 0, told = false, gone = false, clock = () => null;
     const loop = now => {
       t = follow(t, last ? Math.min(.05, (now - last) / 1000) : 0, clock()); last = now; frame(t);
       if (t >= END && !told) { told = true; atEnd(); }
-      raf = stopped() ? 0 : requestAnimationFrame(loop);
+      raf = stopped() || gone ? 0 : requestAnimationFrame(loop);
     };
-    const wake = () => { if (started && !raf && !stopped()) { last = 0; raf = requestAnimationFrame(loop); } };
+    const wake = () => { if (started && !gone && !raf && !stopped()) { last = 0; raf = requestAnimationFrame(loop); } };
     document.addEventListener("visibilitychange", wake);
     addEventListener("resize", () => { if (started) size(); });
     let started = false;
     // dónde acaba el "Hemos llegado", para poner debajo el botón de entrada
     const under = () => (VH * .44 + 145 * Math.min(1, (VW - 50) / title.w)) * u;
-    return {under, start() { if (!started) { started = true; size(); } wake(); }, restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t, sync(fn) { clock = fn; }};
+    return {under, end() { gone = true; cancelAnimationFrame(raf); raf = 0; }, start() { if (!started) { started = true; size(); } wake(); }, restart() { t = 0; told = false; last = 0; }, skip(to) { t = to; }, time: () => t, sync(fn) { clock = fn; }};
   }
   return {intro, despegue, viaje, preload, pausa, stopped, ARRIVE: D + 23.6};
 })();
