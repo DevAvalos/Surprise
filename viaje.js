@@ -109,7 +109,7 @@ const Saga = (() => {
         const widest = Math.max(...lines.map(l => l.width));
         for (const l of lines) { l.style.width = (l.width / widest * 100) + "%"; logo.append(l); }
         // aquí empieza la canción
-        music.currentTime = 0; music.volume = 1; musicOn = true; if (!stopped()) music.play().catch(() => {});
+        music.currentTime = 0; music.volume = VOL.v; musicOn = true; if (!stopped()) music.play().catch(() => {});
         const total = Math.min(85, music.duration > 30 ? music.duration : 80), delay = 5;
         const end = total - 1.5;   // aquí el texto ya no se distingue: se pasa de una vez a la Tierra
         play(logo, [{transform: "translate(-50%,-50%) scale(1.15)", opacity: 1}, {transform: "translate(-50%,-50%) scale(.42)", opacity: 1, offset: .65}, {transform: "translate(-50%,-50%) scale(.06)", opacity: 0}], {duration: 8000, easing: "cubic-bezier(.2,.5,.4,1)"});
@@ -123,7 +123,7 @@ const Saga = (() => {
             if (!music.paused) { const off = music.currentTime - t; t += Math.abs(off) > 1 ? off : off * .03; }
             draw((Math.max(t, music.ended ? total : 0) - delay) / (total - delay));
             cv.style.opacity = clip((end - t) / .6);
-            music.volume = clip((end - t) / 1.5);
+            music.volume = clip((end - t) / 1.5) * VOL.v;
           }
           last = stopped() ? 0 : now;
           if (t >= end || music.ended) finish(); else raf = requestAnimationFrame(loop);
