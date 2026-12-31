@@ -21,6 +21,9 @@ const parseVault = t => JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 
 const loadVault = () => fetch("vault.js", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(parseVault);
 const loadAnio = () => fetch("anio.json", {cache: "no-cache"}).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); });
 
+// volumen que ella elige durante el viaje; la música y el texto de la intro lo respetan
+const VOL = {v: 1, m: false};
+
 const DEFAULT_ANIO = {
   intro: {
     frase: "Hace no mucho tiempo,\nen una ciudad no tan lejana...",

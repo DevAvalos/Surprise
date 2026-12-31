@@ -31,11 +31,17 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 #gate button{font-size:1.05rem;min-height:56px;padding:0 1.8rem;color:#1c1403;background:linear-gradient(135deg,#ffdf7e,#c8941a);border:0}
 #pause{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:46px;height:46px;padding:0;display:grid;place-items:center}
 #pause svg{width:22px;height:22px;display:block}
+#sound{position:fixed;z-index:5;right:calc(max(12px,env(safe-area-inset-right)) + 54px);top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;opacity:.85}
+#sound input{width:90px;accent-color:#e8c36a;touch-action:pan-x}
+#sound button{width:46px;height:46px;padding:0;display:grid;place-items:center}
+#sound svg{width:22px;height:22px;display:block}
 #held{position:fixed;inset:0;z-index:4;display:grid;place-content:center;background:rgba(0,0,0,.35)}
 #resume{width:96px;height:96px;padding:0;display:grid;place-items:center}
 #resume svg{width:42px;height:42px;display:block}
 #enterN{position:fixed;z-index:1;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(1.2rem,2.6vw,1.6rem);letter-spacing:.08em;text-transform:uppercase;min-height:68px;padding:0 2.6rem;color:#ffe29a;background:#0a0a0e;border:3px solid #ffd95a;box-shadow:0 0 0 5px rgba(0,0,0,.65),0 0 34px 8px rgba(255,210,90,.6);animation:in .9s both,beat 1.6s 1s ease-in-out infinite}
 @keyframes beat{50%{transform:translateX(-50%) scale(1.07);box-shadow:0 0 0 5px rgba(0,0,0,.65),0 0 52px 16px rgba(255,210,90,.8)}}
+/* celular echado: "Ver otra vez" no debe taparle el botón */
+@media (max-height:520px){#again{bottom:8px;min-height:36px}}
 @keyframes in{from{opacity:0}to{opacity:1}}
 #veil{position:fixed;left:-10%;top:-10%;width:120%;height:120%;z-index:3;pointer-events:none;opacity:0}
 .hidden{display:none!important}
@@ -49,6 +55,7 @@ button{font:700 .85rem "Libre Franklin",system-ui,sans-serif;color:#f4ecd8;backg
 <canvas id="veil" class="hidden"></canvas>
 <button id="enterN" class="hidden" type="button">Entrar a Naboo</button>
 <button id="pause" class="hidden" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+<div id="sound" class="hidden"><input type="range" min="0" max="1" step=".05" value="1" aria-label="Volumen"><button type="button" aria-label="Silenciar o activar el sonido"></button></div>
 <div id="held" class="hidden"><button id="resume" type="button" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button></div>
 <div id="gate" class="hidden"><button type="button" id="start">Toca para comenzar</button><p>Sube el volumen</p></div>
 <audio id="song" src="viaje/intro-saga.mp3" preload="auto"></audio>
@@ -78,7 +85,7 @@ const song = $("#song"), engine = $("#engine"), march = $("#march"), home = $("#
 // el segundo de la canción final en el que se llega a Naboo (termina su última nota)
 const LLEGADA = 43.2, DESPEGUE = LLEGADA - Saga.ARRIVE;
 // el navegador solo deja sonar después de un toque: se piden los audios en ese toque
-function unlock() { for (const a of [song, engine, march]) { a.muted = true; a.play().then(() => { if (a.muted) { a.pause(); a.currentTime = 0; a.muted = false; } }).catch(() => { a.muted = false; }); } }
+function unlock() { for (const a of [song, engine, march]) { a.muted = true; a.play().then(() => { if (a.muted) { a.pause(); a.currentTime = 0; a.muted = VOL.m; } }).catch(() => { a.muted = VOL.m; }); } }
 const tap = () => new Promise(ok => { $("#gate").classList.remove("hidden"); $("#start").onclick = () => { unlock(); $("#gate").classList.add("hidden"); ok(); }; });
 // null si la música no está sonando de verdad (cargando o bloqueada): la animación sigue sola
 const playing = () => (!march.paused && !march.ended && march.readyState > 2 && march.currentTime > .05 ? march.currentTime : null);
@@ -91,8 +98,8 @@ async function show(d) {
   Saga.preload(); Naboo.preload();
   let trip = null, riding = false, resume = null;
   // el sonido del halcón acompaña bajito a la canción y se apaga al llegar
-  const roar = () => { engine.muted = false; engine.volume = .45; engine.currentTime = 0; engine.play().catch(() => {}); };
-  const mix = () => { if (riding) { const left = Saga.ARRIVE - trip.time(); engine.volume = .45 * Math.max(0, Math.min(1, left / 5)); if (left <= 0) { riding = false; engine.pause(); } } requestAnimationFrame(mix); };
+  const roar = () => { engine.muted = VOL.m; engine.volume = .45 * VOL.v; engine.currentTime = 0; engine.play().catch(() => {}); };
+  const mix = () => { if (riding) { const left = Saga.ARRIVE - trip.time(); engine.volume = .45 * VOL.v * Math.max(0, Math.min(1, left / 5)); if (left <= 0) { riding = false; engine.pause(); } } requestAnimationFrame(mix); };
   // al pausar (botón o cambio de pestaña) se recuerda qué sonaba, para seguir en el mismo punto
   document.addEventListener("visibilitychange", () => {
     if (Saga.stopped()) { if (!resume) { resume = [engine, march, home].filter(a => !a.paused); resume.forEach(a => a.pause()); } }
@@ -101,19 +108,31 @@ async function show(d) {
   const hold = on => { $("#held").classList.toggle("hidden", !on); $("#pause").innerHTML = on ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'; Saga.pausa(on); };
   $("#pause").onclick = () => hold($("#held").classList.contains("hidden"));
   $("#resume").onclick = () => hold(false);
+  // volumen desde "Hace no mucho tiempo" hasta Naboo (allí Naboo tiene el suyo)
+  const sb = $("#sound button"), sr = $("#sound input");
+  const sound = () => {
+    for (const a of [song, march, home]) { a.volume = VOL.v; a.muted = VOL.m; }
+    engine.muted = VOL.m; if (!riding) engine.volume = .45 * VOL.v;
+    sb.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#e8c36a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${VOL.m || !VOL.v ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
+  };
+  sb.onclick = () => { VOL.m = !(VOL.m || !VOL.v); if (!VOL.m && !VOL.v) VOL.v = sr.value = 1; sound(); };
+  sr.oninput = () => { VOL.v = +sr.value; VOL.m = false; sound(); };
+  // iPhone no deja cambiar el volumen desde la página: ahí queda solo silenciar
+  song.volume = .5; if (song.volume !== .5) sr.classList.add("hidden");
+  sound();
   const arrived = () => {
     $("#again").classList.remove("hidden");
-    const b = $("#enterN"); b.style.top = Math.min(trip.under() + Math.max(48, innerHeight * .08), innerHeight - 96) + "px"; b.classList.remove("hidden");
+    const b = $("#enterN"); b.style.top = Math.min(trip.under() + Math.max(48, innerHeight * .08), innerHeight - (innerHeight < 520 ? 128 : 96)) + "px"; b.classList.remove("hidden");
   };
   const run = async () => {
     const skyImg = await Saga.intro($("#intro"), text, song);
-    march.muted = false; march.currentTime = 0; if (!Saga.stopped()) march.play().catch(() => {});
+    march.muted = VOL.m; march.currentTime = 0; if (!Saga.stopped()) march.play().catch(() => {});
     await Saga.despegue($("#flight"), {skyImg, dur: DESPEGUE, clock: playing, onShip: roar, onSkip: () => { march.currentTime = DESPEGUE; }});
   };
   // el viaje se prepara mientras tanto, para que empiece sin ningún hueco
   const ready = Saga.viaje($("#view"), photo, arrived);
   await tap();
-  $("#pause").classList.remove("hidden");
+  $("#pause").classList.remove("hidden"); $("#sound").classList.remove("hidden");
   await run();
   trip = await ready; trip.start();
   trip.sync(() => { const t = playing(); return t === null || t < DESPEGUE - 1 ? null : t - DESPEGUE; });
@@ -126,7 +145,7 @@ async function show(d) {
   $("#enterN").onclick = async () => {
     // la música empieza con el mismo toque (el navegador lo exige)
     riding = false; engine.pause(); march.pause(); home.currentTime = 0; home.play().catch(() => {});
-    for (const id of ["#enterN", "#again", "#pause", "#held"]) $(id).classList.add("hidden");
+    for (const id of ["#enterN", "#again", "#pause", "#held", "#sound"]) $(id).classList.add("hidden");
     // atravesamos las nubes
     const veil = $("#veil"); clouds(veil); veil.classList.remove("hidden");
     await veil.animate([{opacity: 0, transform: "scale(1)"}, {opacity: 1, transform: "scale(1.5)"}], {duration: 1100, easing: "ease-in", fill: "forwards"}).finished;
